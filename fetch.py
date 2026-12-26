@@ -1,5 +1,8 @@
 import json, re, time, urllib.request as u, urllib.parse as p
 import xml.etree.ElementTree as ET
+import os
+os.makedirs("data", exist_ok=True)
+os.makedirs("icons", exist_ok=True)
 U = json.load(open("universe.json"))
 SYMS = sorted({*U, "IDR=X", *(x for g in U.values() for v in g.values() for x in v.split())})
 def get(url):
@@ -28,13 +31,16 @@ for s,d in (x.split(":") for x in "SNOW:snowflake.com AI:c3.ai BBAI:bigbear.ai I
     try: open(f"icons/{s}.png","wb").write(get(f"https://www.google.com/s2/favicons?domain={d}&sz=128"))
     except Exception as e: print("ikon",s,e)
 
-from transformers import pipeline
-bert = pipeline("text-classification", model="ProsusAI/finbert", top_k=None)
-for f in glob.glob("data/*.json"):
-    d = json.load(open(f))
-    if not d["news"]: continue
-    for n, r in zip(d["news"], bert([n["t"] for n in d["news"]], batch_size=16, truncation=True)):
-        p = {x["label"]: x["score"] for x in r}
-        n["s"] = round(p["positive"] - p["negative"], 3)
-    d["model"] = "FinBERT"
-    json.dump(d, open(f, "w"))
+try:
+    from transformers import pipeline
+    bert = pipeline("text-classification", model="ProsusAI/finbert", top_k=None)
+    for f in glob.glob("data/*.json"):
+        d = json.load(open(f))
+        if not d["news"]: continue
+        for n, r in zip(d["news"], bert([n["t"] for n in d["news"]], batch_size=16, truncation=True)):
+            p = {x["label"]: x["score"] for x in r}
+            n["s"] = round(p["positive"] - p["negative"], 3)
+        d["model"] = "FinBERT"
+        json.dump(d, open(f, "w"))
+except Exception as e:
+    print("::warning::FinBERT gagal, sentimen tidak ditampilkan:", e)
