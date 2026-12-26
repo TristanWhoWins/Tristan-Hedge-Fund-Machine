@@ -1,0 +1,22 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tristan Hedge Fund Machine</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@blueprintjs/core@5.10.0/lib/css/blueprint.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/plottable@4.1.2/plottable.css">
+<style>
+body{margin:0;background:#f4f5f6;color:#14181d}body.bp5-dark{background:#0d1117;color:#d8dde3}
+header,nav{display:flex;gap:8px;align-items:center;padding:8px 16px;border-bottom:1px solid #8884;flex-wrap:wrap}
+header img{height:32px}h1{font:600 18px Georgia,serif;margin:0;flex:1}
+main{display:grid;grid-template-columns:minmax(0,3fr) minmax(260px,1fr);gap:16px;padding:16px}
+section{border:1px solid #8884;padding:12px;resize:vertical;overflow:auto}#chart{height:440px}
+table{width:100%;font-variant-numeric:tabular-nums}.bp5-dark svg text{fill:#aab}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+#rsi{height:360px}section{margin-bottom:12px}section.max{position:fixed;inset:0;height:auto!important;z-index:9;background:#f4f5f6;margin:0}.bp5-dark section.max{background:#0d1117}
+body.bp5-dark .plottable text{fill:#c5ced8!important}
+</style></head><body class="bp5-dark">
+<header><img src="logo.png" alt=""><h1>Tristan Hedge Fund Machine</h1><button class="bp5-button" id="cur">USD</button><button class="bp5-button" id="theme">Tema</button></header>
+<nav id="assets"></nav>
+<main><div><nav id="tools"><button class="bp5-button" data-tf="1">1h</button><button class="bp5-button" data-tf="4">4h</button><button class="bp5-button" data-tf="24">1d</button><button class="bp5-button" id="type">Candle / line</button><button class="bp5-button" id="bb">Bollinger</button><button class="bp5-button" id="fib">Fibonacci</button><button class="bp5-button bp5-intent-danger" id="go">Analyze</button></nav>
+<section id="chart"><div style="width:100%;height:100%"></div></section><small>EMA 20 kuning, EMA 50 ungu, Bollinger biru. Setelah Analyze: zona bawah hijau, atas merah. Klik dua kali panel untuk memperbesar.</small><br><small>Dari atas: RSI 14 (garis 70/30), MACD 12-26-9, volume</small><section id="rsi"><div style="width:100%;height:100%"></div></section><section id="out">Tekan Analyze.</section></div>
+<div><section id="peers"></section><section id="book"></section><section id="news"></section></div></main>
+<script src="https://cdn.jsdelivr.net/npm/d3@5.16.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plottable@4.1.2/plottable.js"></script>
+<script src="model.js"></script><script src="app.js"></script></body></html>
