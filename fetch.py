@@ -2,8 +2,6 @@ import json, re, time, urllib.request as u, urllib.parse as p
 import xml.etree.ElementTree as ET
 U = json.load(open("universe.json"))
 SYMS = sorted({*U, "IDR=X", *(x for g in U.values() for v in g.values() for x in v.split())})
-POS = set("beat beats surge soar gain rally upgrade record wins contract growth strong approval".split())
-NEG = set("miss falls drop plunge cut downgrade lawsuit probe weak delay loss crash ban risk".split())
 def get(url):
     return urllib_open(u.Request(url, headers={"User-Agent":"Mozilla/5.0"}))
 def urllib_open(r):
@@ -18,10 +16,25 @@ for s in SYMS:
         if s != "IDR=X":
             x = ET.fromstring(get("https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q="+p.quote((m.get("shortName") or s)+" stock when:2d")))
             for i in list(x.iter("item"))[:30]:
-                title = i.findtext("title"); w = set(re.findall("[a-z]+", title.lower()))
-                news.append({"t":title,"u":i.findtext("link"),"s":len(w&POS)-len(w&NEG)})
+                title = i.findtext("title"); news.append({"t":title,"u":i.findtext("link"),"s":0})
         json.dump({"updated":int(time.time()),"cur":m.get("currency","USD"),"name":m.get("shortName",s),"bars":bars,"news":news}, open(f"data/{s}.json","w"))
     except Exception as e:
         print(s, e)
 import glob
 if not glob.glob("data/*.json"): raise SystemExit("Tidak ada data yang berhasil diambil")
+
+import os
+for s,d in (x.split(":") for x in "SNOW:snowflake.com AI:c3.ai BBAI:bigbear.ai IBM:ibm.com ORCL:oracle.com MSFT:microsoft.com GOOGL:google.com AMZN:amazon.com NOW:servicenow.com LDOS:leidos.com BAH:boozallen.com CACI:caci.com SAIC:saic.com RKLB:rocketlabusa.com FLY:fireflyspace.com NOC:northropgrumman.com BA:boeing.com ASTS:ast-science.com IRDM:iridium.com VSAT:viasat.com SATS:echostar.com TSAT:telesat.com ETL.PA:eutelsat.com SESG.PA:ses.com GSAT:globalstar.com PL:planet.com BKSY:blacksky.com RTX:rtx.com GD:gd.com LHX:l3harris.com HII:hii.com TXT:textron.com BA.L:baesystems.com RHM.DE:rheinmetall.com SAAB-B.ST:saab.com LDO.MI:leonardo.com HO.PA:thalesgroup.com ESLT:elbitsystems.com AMD:amd.com INTC:intel.com AVGO:broadcom.com MRVL:marvell.com QCOM:qualcomm.com ARM:arm.com META:meta.com ANET:arista.com CRDO:credosemi.com ALAB:asteralabs.com TSM:tsmc.com MU:micron.com ASML:asml.com ETH-USD:ethereum.org SOL-USD:solana.com BNB-USD:bnbchain.org XRP-USD:ripple.com ADA-USD:cardano.org AVAX-USD:avax.network TRX-USD:tron.network HYPE32196-USD:hyperliquid.xyz DOGE-USD:dogecoin.com LTC-USD:litecoin.org BCH-USD:bitcoincash.org XMR-USD:getmonero.org ZEC-USD:z.cash LINK-USD:chain.link MSTR:strategy.com COIN:coinbase.com MARA:mara.com RIOT:riotplatforms.com GLXY:galaxy.com QQQ:invesco.com SPY:ssga.com".split()):
+    try: open(f"icons/{s}.png","wb").write(get(f"https://www.google.com/s2/favicons?domain={d}&sz=128"))
+    except Exception as e: print("ikon",s,e)
+
+from transformers import pipeline
+bert = pipeline("text-classification", model="ProsusAI/finbert", top_k=None)
+for f in glob.glob("data/*.json"):
+    d = json.load(open(f))
+    if not d["news"]: continue
+    for n, r in zip(d["news"], bert([n["t"] for n in d["news"]], batch_size=16, truncation=True)):
+        p = {x["label"]: x["score"] for x in r}
+        n["s"] = round(p["positive"] - p["negative"], 3)
+    d["model"] = "FinBERT"
+    json.dump(d, open(f, "w"))
