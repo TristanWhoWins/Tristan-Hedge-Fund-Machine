@@ -33,3 +33,15 @@ function backtest(b,f,width){
   return {n,lo:lo/n,hi:hi/n,both:both/n};
 }
 if(typeof module!=="undefined") module.exports={features,predict,backtest};
+const sig=z=>1/(1+Math.exp(-z));
+function train(X){const w=Array(7).fill(0);
+  for(let e=0;e<200;e++){const g=Array(7).fill(0);let n=0;
+    for(const [x,y,k] of X){const v=[1,...x],d=(sig(v.reduce((s,a,j)=>s+a*w[j],0))-y)*k;n+=k;v.forEach((a,j)=>g[j]+=d*a)}
+    g.forEach((a,j)=>w[j]-=.5*(a/n+.001*w[j]))}
+  return x=>sig([1,...x].reduce((s,a,j)=>s+a*w[j],0))}
+function learn(b,f,fb){
+  const X=[];for(let i=50;i<b.length-12;i++)X.push([f[i],+(b[i+12][4]>b[i][4]),1]);
+  const cut=X.length*.7|0,m=train(X.slice(0,cut-12)),te=X.slice(cut),up=te.filter(z=>z[1]).length/te.length;
+  return {up:train([...X,...fb.map(z=>[z.x,z.y,5])])(f[b.length-1]),acc:te.filter(z=>(m(z[0])>.5)==!!z[1]).length/te.length,base:Math.max(up,1-up)};
+}
+if(typeof module!=="undefined") module.exports={features,predict,backtest,learn};

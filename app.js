@@ -1,83 +1,100 @@
-const PEERS={PLTR:["SNOW","AI"],SPCX:["RKLB","ASTS"],LMT:["RTX","NOC"],NVDA:["AMD","INTC"],"BTC-USD":["ETH-USD","GC=F"]};
-const $=s=>document.querySelector(s);
-let sym="PLTR",tf=1,line=false,idr=false,fx=0,D,plot,sub,ws,Z=null,bb=true,fib=false;
-const load=s=>fetch(`data/${s}.json`,{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("Data "+s+" belum ada. Jalankan workflow.");return r.json()});
-const money=v=>idr?"Rp"+Math.round(v*fx).toLocaleString("id-ID"):"$"+v.toFixed(2);
-const btn=s=>`<button class="bp5-button ${s===sym?"bp5-active":""}" data-s="${s}"><b>${s==="BTC-USD"?"₿":s[0]}</b>&nbsp;${s}</button>`;
-function resample(b){const m=new Map();for(const x of b){const k=Math.floor(x[0]/(tf*3600)),a=m.get(k);
-  if(!a)m.set(k,[...x]);else{a[2]=Math.max(a[2],x[2]);a[3]=Math.min(a[3],x[3]);a[4]=x[4];a[5]+=x[5]}}return [...m.values()]}
-const wide=sc=>{const a=new Plottable.Axes.Numeric(sc,"left");a.requestedSpace=()=>({minWidth:90,minHeight:0});return a};
+const $=s=>document.querySelector(s),cv=$("canvas"),g=cv.getContext("2d");
+let U,sym="PLTR",root="PLTR",tf=1,D,B=[],n=120,off=0,hov,drag,A,Z,fx,idr=false,line,bb,fib,ms,ws,G;
+const load=async s=>{const r=await fetch(`data/${s}.json`,{cache:"no-cache"});if(!r.ok)throw Error("Data "+s+" tidak tersedia");return r.json()};
+const nm=s=>s.replace(/32196|-USD/g,""),store=k=>JSON.parse(localStorage[k]||"[]");
+const conv=()=>idr&&D.cur==="USD"&&fx;
+const money=v=>(conv()?"Rp":D.cur+" ")+(v*(conv()?fx:1)).toLocaleString("id-ID",{maximumFractionDigits:conv()?0:v<10?4:2});
+const when=t=>new Date(t*1000).toLocaleString("id-ID",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",timeZoneName:"short"});
+const pc=v=>(v>=0?"+":"")+(v*100).toFixed(2)+"%";
+function resample(){const m=new Map();for(const x of D.bars){const k=Math.floor(x[0]/(tf*3600)),a=m.get(k);if(!a)m.set(k,[...x]);else{a[2]=Math.max(a[2],x[2]);a[3]=Math.min(a[3],x[3]);a[4]=x[4];a[5]+=x[5]}}B=[...m.values()]}
 function draw(){
-  if(plot)plot.destroy();if(sub)sub.destroy();
-  const b=resample(D.bars),c=b.map(x=>x[4]),d=b.map((x,i)=>({i,o:x[1],h:x[2],l:x[3],c:x[4]*(idr?fx:1),r:x}));
-  const k=idr?fx:1,x=new Plottable.Scales.Linear(),y=new Plottable.Scales.Linear();
-  x.domain([Math.max(0,d.length-120),d.length+12]);
-  const col=q=>q.r[4]>=q.r[1]?"#2e9e6b":"#c8102e";
-  const ln=(vals,color)=>new Plottable.Plots.Line().addDataset(new Plottable.Dataset(vals.map((v,i)=>({i,v:v*k})))).x(q=>q.i,x).y(q=>q.v,y).attr("stroke",color);
-  const seg=(a,z,w)=>new Plottable.Plots.Segment().addDataset(new Plottable.Dataset(d)).x(q=>q.i,x).x2(q=>q.i).y(q=>q.r[a]*k,y).y2(q=>q.r[z]*k).attr("stroke",col).attr("stroke-width",w);
-  const layers=line?[ln(c,"#8aa4c8")]:[seg(3,2,1),seg(1,4,4)];
-  layers.push(ln(ema(c,20),"#d4a017"),ln(ema(c,50),"#7b68c8"));
-  const flat=(v,color,from)=>new Plottable.Plots.Line().addDataset(new Plottable.Dataset([from,d.length+12].map(i=>({i,v:v*k})))).x(q=>q.i,x).y(q=>q.v,y).attr("stroke",color);
-  if(bb)for(const s of [2,-2])layers.push(ln(c.map((_,i)=>{const w=c.slice(Math.max(0,i-19),i+1),m=mean(w);return m+s*Math.sqrt(mean(w.map(v=>(v-m)**2)))}),"#5b7c99"));
-  if(fib){const v=b.slice(-120),hi=Math.max(...v.map(q=>q[2])),lo=Math.min(...v.map(q=>q[3]));for(const r of [.382,.5,.618])layers.push(flat(hi-(hi-lo)*r,"#888",Math.max(0,d.length-120)))}
-  if(Z){for(const v of Z.low)layers.push(flat(v,"#2e9e6b",d.length-1));for(const v of Z.high)layers.push(flat(v,"#c8102e",d.length-1))}
-  const group=new Plottable.Components.Group(layers);
-  plot=new Plottable.Components.Table([[wide(y).formatter(v=>v.toLocaleString("id-ID",{maximumFractionDigits:2})),group],[null,new Plottable.Axes.Numeric(x,"bottom").formatter(i=>b[i]?new Date(b[i][0]*1000).toLocaleDateString("id-ID",{day:"2-digit",month:"short"}):"")]]);
-  const fit=()=>{const [a,z]=x.domain(),v=b.slice(Math.max(0,a|0),Math.ceil(z));if(v.length){const all=[...v.map(q=>q[3]),...v.map(q=>q[2]),...(Z?[...Z.low,...Z.high]:[])];y.domain([Math.min(...all)*k*.998,Math.max(...all)*k*1.002])}};
-  const rsi=c.map((_,i)=>{let u=0,n=0;for(let j=Math.max(1,i-13);j<=i;j++){const g=c[j]-c[j-1];g>0?u+=g:n-=g}return 100*u/(u+n||1)});
-  const ry=new Plottable.Scales.Linear().domain([0,100]),rl=(v,col)=>new Plottable.Plots.Line().addDataset(new Plottable.Dataset(v.map((v,i)=>({i,v})))).x(q=>q.i,x).y(q=>q.v,ry).attr("stroke",col);
-  const e12=ema(c,12),e26=ema(c,26),macd=c.map((_,i)=>e12[i]-e26[i]),sig=ema(macd,9);
-  const pane=(sc,plots)=>[wide(sc).formatter(Plottable.Formatters.siSuffix(3)),new Plottable.Components.Group(plots)];
-  const lin=(v,col,sc)=>new Plottable.Plots.Line().addDataset(new Plottable.Dataset(v.map((v,i)=>({i,v})))).x(q=>q.i,x).y(q=>q.v,sc).attr("stroke",col);
-  const bars=(v,col,sc)=>new Plottable.Plots.Segment().addDataset(new Plottable.Dataset(v.map((v,i)=>({i,v})))).x(q=>q.i,x).x2(q=>q.i).y(()=>0,sc).y2(q=>q.v).attr("stroke",col).attr("stroke-width",3);
-  const my=new Plottable.Scales.Linear(),vy=new Plottable.Scales.Linear();
-  sub=new Plottable.Components.Table([pane(ry,[rl(rsi,"#d4a017"),rl(c.map(()=>70),"#777"),rl(c.map(()=>30),"#777")]),
-    pane(my,[bars(macd.map((v,i)=>v-sig[i]),q=>q.v>=0?"#2e9e6b":"#c8102e",my),lin(macd,"#5b9bd5",my),lin(sig,"#d4a017",my)]),
-    pane(vy,[bars(b.map(q=>q[5]),"#7a8694",vy)])]).rowPadding(12);
-  x.onUpdate(fit);fit();plot.renderTo(d3.select("#chart div"));sub.renderTo(d3.select("#rsi div"));new Plottable.Interactions.PanZoom(x,null).attachTo(group);
+  const W=cv.width=cv.clientWidth,H=cv.height=cv.clientHeight,css=v=>getComputedStyle(document.body).getPropertyValue(v),R=W-90;
+  if(!B.length)return;
+  const c=B.map(x=>x[4]),end=B.length-off,start=Math.max(0,end-n),step=R/(n+12),X=i=>(i-start+.5)*step;
+  const e20=ema(c,20),e50=ema(c,50),e12=ema(c,12),e26=ema(c,26),mac=c.map((_,i)=>e12[i]-e26[i]),sg=ema(mac,9);
+  const sd=c.map((_,i)=>{const w=c.slice(Math.max(0,i-19),i+1),m=mean(w);return [m,Math.sqrt(mean(w.map(v=>(v-m)**2)))]});
+  const rsi=c.map((_,i)=>{let u=0,d=0;for(let j=Math.max(1,i-13);j<=i;j++){const q=c[j]-c[j-1];q>0?u+=q:d-=q}return 100*u/(u+d||1)});
+  const vis=B.slice(start,end),zs=Z?[...Z.low,...Z.high]:[];
+  const lo=Math.min(...vis.map(x=>x[3]),...zs),hi=Math.max(...vis.map(x=>x[2]),...zs),ph=H*.6;
+  const scale=(a,b,top,h)=>v=>top+h-(v-a)/(b-a||1)*h,Y=scale(lo,hi,8,ph-16);
+  const path=(v,col,y)=>{g.strokeStyle=col;g.beginPath();for(let i=start;i<end;i++)g.lineTo(X(i),y(v[i]));g.stroke()};
+  const hline=(y,col,x=0)=>{g.strokeStyle=col;g.beginPath();g.moveTo(x,y);g.lineTo(R,y);g.stroke()};
+  const text=(s,x,y,col=css("--m"))=>{g.fillStyle=col;g.fillText(s,x,y)};
+  g.font="11px system-ui";
+  for(let i=0;i<=5;i++){const v=lo+(hi-lo)*i/5;hline(Y(v),css("--l"));text(money(v),R+4,Y(v)+4)}
+  const vm=Math.max(...vis.map(x=>x[5])),V=scale(0,vm,H*.6,H*.1),RS=scale(0,100,H*.72,H*.11);
+  const mm=Math.max(...mac.slice(start,end).map(Math.abs)),M=scale(-mm,mm,H*.84,H*.12);
+  for(let i=start;i<end;i++){const [t,o,h,l,cl,v]=B[i],x=X(i),col=cl>=o?"#2e9e6b":"#d1344f",w=Math.max(1,step*.65);
+    g.fillStyle=g.strokeStyle=col;g.fillRect(x-w/2,V(v),w,V(0)-V(v));
+    g.fillRect(x-w/2,Math.min(M(0),M(mac[i]-sg[i])),w,Math.abs(M(mac[i]-sg[i])-M(0)));
+    if(!line){g.fillRect(x,Y(h),1,Y(l)-Y(h));g.fillRect(x-w/2,Y(Math.max(o,cl)),w,Math.max(1,Math.abs(Y(o)-Y(cl))))}}
+  g.save();g.beginPath();g.rect(0,0,R,ph);g.clip();
+  if(line)path(c,"#6fa8dc",Y);path(e20,"#d3a53f",Y);path(e50,"#8d7ae0",Y);
+  if(bb)for(const k of [2,-2])path(sd.map(([m,s])=>m+k*s),"#5b7c99",Y);
+  g.restore();
+  if(fib){const h=Math.max(...vis.map(x=>x[2])),l=Math.min(...vis.map(x=>x[3]));for(const r of [.382,.5,.618]){const y=Y(h-(h-l)*r);hline(y,css("--m"));text("Fib "+r,4,y-3)}}
+  if(Z&&!off)for(const [z,col] of [[Z.low,"#2e9e6b"],[Z.high,"#d1344f"]]){g.fillStyle=col+"55";g.fillRect(X(end-1),Y(z[1]),R-X(end-1),Math.max(2,Y(z[0])-Y(z[1])))}
+  for(const v of [30,70])hline(RS(v),css("--l"));path(rsi,"#d3a53f",RS);path(mac,"#6fa8dc",M);path(sg,"#d3a53f",M);
+  text("Volume",4,H*.6+10);text("RSI 14",4,H*.72+8);text("MACD 12 26 9",4,H*.84+8);
+  for(let i=start;i<end;i+=Math.ceil(n/6))text(when(B[i][0]).slice(0,6),X(i),H-4);
+  G={start,end,step,idx:x=>Math.max(start,Math.min(end-1,Math.floor(x/step)+start)),price:y=>lo+(ph-8-y)/(ph-16)*(hi-lo)};
+  if(A){const b=A.b||hov;if(b){const x1=X(A.i),x2=X(G.idx(b.x)),y1=Y(A.p),p=A.b?A.b.p:G.price(b.y),y2=Y(p),i=A.b?A.b.i:G.idx(b.x),d=p/A.p-1;
+    g.fillStyle=d>=0?"#2e9e6b33":"#d1344f33";g.fillRect(x1,y1,x2-x1,y2-y1);
+    text(`${pc(d)} (${money(p-A.p)}), ${i-A.i} bar, ${((B[i][0]-B[A.i][0])/3600).toFixed(0)} jam`,Math.min(x1,x2)+4,Math.min(y1,y2)-6,css("--t"))}}
+  if(hov&&hov.x<R){const i=G.idx(hov.x),q=B[i],x=X(i);g.setLineDash([4,4]);hline(hov.y,css("--m"));g.beginPath();g.strokeStyle=css("--m");g.moveTo(x,0);g.lineTo(x,H);g.stroke();g.setLineDash([]);
+    g.fillStyle=css("--p");g.fillRect(4,2,Math.min(R-8,640),34);
+    text(`${when(q[0])} | ${tf===24?"1d":tf+"h"}`,10,15,css("--g"));
+    text(`O ${money(q[1])}  H ${money(q[2])}  L ${money(q[3])}  C ${money(q[4])}  ${pc(q[4]/q[1]-1)}  Vol ${q[5].toLocaleString("id-ID")}`,10,30,css("--t"));
+    if(hov.y<ph){g.fillStyle=css("--g");g.fillRect(R,hov.y-8,90,16);text(money(G.price(hov.y)),R+4,hov.y+4,"#000")}}
 }
-async function show(s){
-  sym=s;Z=null;ws&&ws.close();$("#book").textContent="Order book hanya tersedia untuk BTC.";$("#out").textContent="Tekan Analyze.";
-  const root=Object.keys(PEERS).find(k=>k===s||PEERS[k].includes(s));
-  $("#assets").innerHTML=Object.keys(PEERS).map(btn).join("");
-  $("#peers").innerHTML="<h4>Pembanding</h4>"+[root,...PEERS[root]].map(btn).join("");
-  try{const data=await load(s);if(s!==sym)return;D=data}catch(e){$("#out").textContent=e.message;return}
-  if(s==="BTC-USD")await live();
-  if(s!==sym)return;
-  draw();
-  $("#news").innerHTML=`<h4>Berita</h4><small>Data: ${new Date(D.updated*1000).toLocaleString("id-ID")}</small>`;
-  for(const n of D.news){const a=document.createElement("a");a.href=n.u;a.target="_blank";a.style.display="block";a.textContent=(n.s>0?"▲ ":n.s<0?"▼ ":"• ")+n.t;$("#news").append(a)}
+const pos=e=>({x:e.offsetX,y:e.offsetY});
+cv.onpointerdown=e=>{if(!G)return;const p=pos(e);if(ms||e.shiftKey){if(!A||A.b)A={i:G.idx(p.x),p:G.price(p.y)};else A.b={...p,i:G.idx(p.x),p:G.price(p.y)}}else{drag={x:p.x,off};cv.setPointerCapture(e.pointerId)}draw()};
+cv.onpointermove=e=>{if(!G)return;hov=pos(e);if(drag)off=Math.round(Math.max(0,Math.min(B.length-20,drag.off+(hov.x-drag.x)/G.step)));draw()};
+cv.onpointerup=()=>drag=null;cv.onpointerleave=()=>{hov=null;draw()};
+cv.onwheel=e=>{e.preventDefault();n=Math.round(Math.max(30,Math.min(600,n*(e.deltaY>0?1.15:.87))));draw()};
+cv.ondblclick=()=>cv.parentNode.requestFullscreen?.();
+async function open_(s){
+  sym=s;if(U[s])root=s;ws&&ws.close();Z=A=null;off=0;B=[];draw();$("#book").innerHTML=$("#news").innerHTML="";$("#out").textContent="Tekan Analyze.";
+  $("#rail").innerHTML=Object.keys(U).map(k=>`<button data-s="${k}" class="${k===root?"on":""}"><i>${k==="BTC-USD"?"₿":k[0]}</i>${nm(k)}</button>`).join("");
+  $("#peers").innerHTML=Object.entries(U[root]).map(([k,v])=>`<h4>${k}</h4>`+v.split(" ").map(x=>`<button data-s="${x}" class="${x===s?"on":""}">${nm(x)}</button>`).join("")).join("");
+  try{const d=await load(s);if(s!==sym)return;D=d}catch(e){$("#title").textContent=nm(s);$("#out").textContent=e.message;return}
+  if(s==="BTC-USD")try{const r=await(await fetch("https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=1000")).json();D.bars=r.map(k=>[k[0]/1000,+k[1],+k[2],+k[3],+k[4],+k[5]]);D.updated=Date.now()/1000;
+    ws=new WebSocket("wss://data-stream.binance.vision/ws/btcusdt@depth10@1000ms");ws.onmessage=m=>{const o=JSON.parse(m.data),row=(a,c)=>a.map(([p,q])=>`<tr style="color:${c}"><td>${money(+p)}</td><td>${(+q).toFixed(4)}</td></tr>`).join("");$("#book").innerHTML=`<h4>Order book</h4><table>${row([...o.asks].reverse(),"#d1344f")}${row(o.bids,"#2e9e6b")}</table>`}}catch(e){}
+  if(s!==sym)return;resample();draw();
+  const age=(Date.now()/1000-D.updated)/60;
+  $("#title").textContent=`${nm(s)} · ${D.name||s} · ${money(B.at(-1)[4])}`;
+  $("#news").innerHTML=`<h4>Berita</h4>Data diambil ${when(D.updated)}${age>60?". <b>Data lama, jangan dipakai trading.</b>":""}`;
+  for(const x of D.news){const a=document.createElement("a");a.href=x.u;a.target="_blank";a.textContent=(x.s>0?"▲ ":x.s<0?"▼ ":"• ")+x.t;$("#news").append(a)}
 }
-async function live(){
-  try{const r=await fetch("https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=1000");
-    D={...D,updated:Date.now()/1000,bars:(await r.json()).map(k=>[k[0]/1000,+k[1],+k[2],+k[3],+k[4],+k[5]])}}catch(e){}
-  if(sym!=="BTC-USD")return;
-  ws=new WebSocket("wss://data-stream.binance.vision/ws/btcusdt@depth10@1000ms");
-  ws.onmessage=m=>{const o=JSON.parse(m.data),rows=(a,c)=>a.map(([p,q])=>`<tr style="color:${c}"><td>${money(+p)}</td><td>${(+q).toFixed(4)}</td></tr>`).join("");
-    $("#book").innerHTML=`<h4>Order book</h4><table>${rows([...o.asks].reverse(),"#c8102e")}${rows(o.bids,"#2e9e6b")}</table>`};
-}
+function relative(a,b){const h=x=>new Map(x.map(q=>[Math.floor(q[0]/3600),q[4]])),m=h(b),v=[...h(a)].filter(([k])=>m.has(k)).map(([k,p])=>[p,m.get(k)]).slice(-300);
+  if(v.length<50)return null;const r=v.slice(1).map((q,i)=>[q[0]/v[i][0]-1,q[1]/v[i][1]-1]),ma=mean(r.map(q=>q[0])),mb=mean(r.map(q=>q[1])),s=f=>mean(r.map(q=>f(q[0]-ma,q[1]-mb)));
+  const corr=s((x,y)=>x*y)/Math.sqrt(s(x=>x*x)*s((x,y)=>y*y)),beta=s((x,y)=>x*y)/s((x,y)=>y*y),sp=[];
+  for(let i=12;i<v.length;i++)sp.push(v[i][0]/v[i-12][0]-1-beta*(v[i][1]/v[i-12][1]-1));
+  const mu=mean(sp),z=(sp.at(-1)-mu)/Math.sqrt(mean(sp.map(x=>(x-mu)**2)));
+  return {rr:v.at(-1)[0]/v.at(-13)[0]-v.at(-1)[1]/v.at(-13)[1],corr,beta,z}}
 async function analyze(){
-  const s=sym,b=D.bars.slice(0,-1),f=features(b),key="w_"+s,w=+localStorage[key]||1,p=predict(b,f,b.length-1,w);
-  if(!p){$("#out").textContent="Riwayat data belum cukup.";return}
-  const t=backtest(b,f,w),sent=D.news.reduce((a,n)=>a+Math.sign(n.s),0),pct=v=>Math.round(v*100)+"%";
-  const ret=a=>new Map(a.slice(1).map((x,i)=>[Math.floor(x[0]/3600),x[4]/a[i][4]-1]));
-  const me=ret(b),corr=[];
-  for(const q of Object.keys(PEERS).includes(s)?PEERS[s]:[]){try{const o=ret((await load(q)).bars),v=[...me].filter(([k])=>o.has(k)).slice(-200).map(([k,a])=>[a,o.get(k)]);
-    const ma=v.reduce((a,z)=>a+z[0],0)/v.length,mb=v.reduce((a,z)=>a+z[1],0)/v.length,sum=g=>v.reduce((a,z)=>a+g(z[0]-ma,z[1]-mb),0);
-    corr.push(`${q}: ${(sum((a,c)=>a*c)/Math.sqrt(sum(a=>a*a)*sum((a,c)=>c*c))).toFixed(2)}`)}catch(e){}}
-  if(s!==sym)return;
-  Z=p;draw();
-  $("#out").innerHTML=`<h3>12 bar ke depan</h3><p>Rentang terendah: <b>${p.low.map(money).join(" - ")}</b><br>Rentang tertinggi: <b>${p.high.map(money).join(" - ")}</b></p>
-  <p>Teknikal: ${pct(p.up)} kasus serupa berakhir naik.<br>Sentimen berita (terpisah): ${D.news.length?(sent>0?"positif":sent<0?"negatif":"netral")+" ("+sent+")":"tidak ada data"}.</p>
-  <p>Uji walk-forward, ${t.n} sampel: zona bawah kena ${pct(t.lo)}, atas ${pct(t.hi)}, keduanya ${pct(t.both)}.</p>
-  ${corr.length?`<p>Korelasi return (negatif = berlawanan): ${corr.join(", ")}</p>`:""}
-  <button class="bp5-button" data-fb="1">Prediksi berhasil</button> <button class="bp5-button" data-fb="0">Gagal</button>`;
+  if(!D)return;const s=sym,b=D.bars.slice(0,-1),f=features(b),out=$("#out");
+  if(b.length<300){out.textContent="Riwayat belum cukup untuk dianalisis.";return}
+  out.textContent="Melatih model...";await new Promise(r=>setTimeout(r,30));
+  const J=store("j");let hit=0,done=0;
+  for(const j of J.filter(j=>j.s===s)){const nx=b.filter(q=>q[0]>j.t).slice(0,12);if(nx.length<12)continue;done++;
+    const L=Math.min(...nx.map(q=>q[3])),H=Math.max(...nx.map(q=>q[2]));hit+=(L<=j.low[1]&&H>=j.high[0])}
+  const p=predict(b,f,b.length-1),t=backtest(b,f,1),m=learn(b,f,store("fb").filter(x=>x.s===s)),score=D.news.reduce((a,x)=>a+Math.sign(x.s),0),at=b.at(-1)[0];
+  if(!J.some(j=>j.s===s&&j.t===at))localStorage.j=JSON.stringify([...J,{s,t:at,low:p.low,high:p.high}].slice(-500));
+  const rows=[];
+  if(U[s])await Promise.all(Object.values(U[s]).join(" ").split(" ").map(async q=>{try{const r=relative(b,(await load(q)).bars);if(r)rows.push([q,r])}catch(e){}}));
+  if(s!==sym)return;Z=p;draw();
+  const pct=v=>Math.round(v*100)+"%";
+  out.innerHTML=`<h4>12 bar 1h ke depan</h4>Terendah <b>${p.low.map(money).join(" - ")}</b><br>Tertinggi <b>${p.high.map(money).join(" - ")}</b>
+  <h4>Model teknikal</h4>Peluang naik ${pct(m.up)}. Akurasi uji ${pct(m.acc)}, tebakan polos ${pct(m.base)}.${m.acc<=m.base?" <b>Model belum punya keunggulan, abaikan arahnya.</b>":""}<br>Zona tersentuh di uji historis: bawah ${pct(t.lo)}, atas ${pct(t.hi)}.<br>Catatan otomatis: ${done?hit+" dari "+done+" rencana beli-jual tercapai":"belum ada prediksi yang jatuh tempo"}.
+  <h4>Sentimen berita</h4>${D.news.length?(score>0?"Positif":score<0?"Negatif":"Netral")+" (skor "+score+", "+D.news.length+" judul)":"Tidak ada data"}
+  <h4>Hasil trading Anda</h4><button data-fb="1">Arah naik (untung beli)</button> <button data-fb="0">Arah turun (rugi beli)</button>
+  ${rows.length?`<h4>Relatif terhadap pembanding</h4><table><tr><td>Aset</td><td>Selisih 12 bar</td><td>Korelasi</td><td>Beta</td><td>Z</td></tr>${rows.sort((a,b)=>b[1].z-a[1].z).map(([q,r])=>`<tr><td>${nm(q)}</td><td>${pc(r.rr)}</td><td>${r.corr.toFixed(2)}</td><td>${r.beta.toFixed(2)}</td><td>${r.z.toFixed(1)}</td></tr>`).join("")}</table>`:""}`;
+  out.dataset.x=JSON.stringify(f.at(-1));
 }
-document.onclick=e=>{const t=e.target.closest("button");if(!t)return;const q=t.dataset;
-  if(q.s)show(q.s);else if(q.tf){tf=+q.tf;draw()}else if(t.id==="bb"){bb=!bb;draw()}else if(t.id==="fib"){fib=!fib;draw()}else if(t.id==="type"){line=!line;draw()}else if(t.id==="go")analyze();
-  else if(t.id==="theme")document.body.classList.toggle("bp5-dark");
-  else if(t.id==="cur"){if(!fx)return alert("Kurs belum tersedia");idr=!idr;t.textContent=idr?"IDR":"USD";draw();$("#out").textContent="Tekan Analyze."}
-  else if(q.fb){const k="w_"+sym,w=+localStorage[k]||1;localStorage[k]=Math.min(2,Math.max(.5,w*(+q.fb?.95:1.1)));t.parentNode.querySelectorAll("[data-fb]").forEach(x=>x.disabled=true)}};
-new ResizeObserver(()=>plot&&plot.redraw()).observe($("#chart"));
-load("IDR=X").then(d=>fx=d.bars.at(-1)[4]).catch(()=>{});show(sym);
-document.ondblclick=e=>{const s=e.target.closest("section");if(s)s.classList.toggle("max")};
+document.onclick=e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset,flip=v=>{t.classList.toggle("on",!v);return !v};
+  if(d.s)return open_(d.s);if(d.fb){localStorage.fb=JSON.stringify([...store("fb"),{s:sym,x:JSON.parse($("#out").dataset.x),y:+d.fb}]);return analyze()}
+  if(d.tf){tf=+d.tf;off=0;A=null;resample()}else if(t.id==="go")return analyze();else if(t.id==="line")line=flip(line);else if(t.id==="bb")bb=flip(bb);else if(t.id==="fib")fib=flip(fib);else if(t.id==="ms"){ms=flip(ms);A=null}else if(t.id==="fit"){n=120;off=0;A=null}
+  else if(t.id==="theme")document.body.classList.toggle("light");else if(t.id==="cur"){if(!fx)return;idr=!idr;t.textContent=idr?"IDR":"USD"}draw()};
+new ResizeObserver(draw).observe(cv);
+(async()=>{U=await(await fetch("universe.json")).json();load("IDR=X").then(d=>fx=d.bars.at(-1)[4]).catch(()=>{});open_(sym)})();

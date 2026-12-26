@@ -7,6 +7,6 @@ Alat riset, bukan broker dan bukan saran keuangan.
 3. Actions > data-and-deploy > Run workflow.
 
 ## Batasan
-Saham diambil dari endpoint Yahoo tidak resmi (tertunda, bisa diblokir). Jadwal GitHub tiap 15 menit bisa molor.
-Tidak ada HFT, eksekusi order, atau analisis satelit. Feedback hanya mengatur lebar rentang dan tersimpan di browser.
+Data diambil dari Yahoo (tidak resmi, tertunda). Grafik digambar dengan canvas. Riwayat feedback tersimpan di browser.
+Tidak ada HFT, eksekusi order, atau analisis satelit.
 Sentimen berbasis kata kunci sederhana.
