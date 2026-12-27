@@ -77,6 +77,10 @@ async function open_(s){
   if(s==="BTC-USD")try{let r=[];for(let i=0,end=Date.now();i<8;i++){const x=await(await fetch("https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=1000&endTime="+end)).json();if(!x.length)break;r=x.concat(r);end=x[0][0]-1}D.bars=r.map(k=>[k[0]/1000,+k[1],+k[2],+k[3],+k[4],+k[5]]);D.updated=Date.now()/1000;
     ws=new WebSocket("wss://data-stream.binance.vision/ws/btcusdt@depth10@1000ms");ws.onmessage=m=>{const o=JSON.parse(m.data),row=(a,c)=>a.map(([p,q])=>`<tr style="color:${c}"><td>${money(+p)}</td><td>${(+q).toFixed(4)}</td></tr>`).join("");$("#book").innerHTML=`<h4>Order book</h4><table>${row([...o.asks].reverse(),"#d1344f")}${row(o.bids,"#2e9e6b")}</table>`}}catch(e){}
   if(s!==sym)return;resample();draw();
+  if(s==="BTC-USD"){const k=new WebSocket("wss://data-stream.binance.vision/ws/btcusdt@kline_1h"),book=ws;
+    k.onmessage=m=>{if(sym!==s)return k.close();const c=JSON.parse(m.data).k,bar=[c.t/1000,+c.o,+c.h,+c.l,+c.c,+c.v],last=D.bars.at(-1);
+      if(bar[0]===last[0])D.bars[D.bars.length-1]=bar;else if(bar[0]>last[0])D.bars.push(bar);D.updated=Date.now()/1000;resample();draw()};
+    ws={close(){book&&book.close();k.close()}}}
   const age=(Date.now()/1000-D.updated)/60;
   $("#title").innerHTML=ic(s);$("#title").append(`${nm(s)} · ${D.name||s} · ${money(B.at(-1)[4])}`);
   $("#news").innerHTML=`<h4>Berita</h4>Data diambil ${when(D.updated)}${age>60?". <b>Data lama, jangan dipakai trading.</b>":""}`;

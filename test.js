@@ -20,3 +20,11 @@ const x=walk(800),pair=x.map(k=>[k[4]*(1+.02*(rnd()-.5)),k[4]]),other=walk(800);
 assert(q.coint(pair).adf<-3.34);
 console.log("adf random:",q.coint(x.map((k,i)=>[k[4],other[i][4]])).adf.toFixed(2));
 console.log("semua tes lolos");
+
+// volatility model: coverage near 80% and no look-ahead
+{const {volModel}=require('./vol.js');
+const d=walk(1500).map((k,i)=>[i*86400,k[1],k[2],k[3],k[4]]),a=[],c=[];
+const p=volModel(d,"combo",true,a);assert(Math.abs(p.coverage-.8)<.05,"cakupan "+p.coverage);
+volModel(d.map((k,i)=>i>1000?[k[0],9,10,8,9]:k),"combo",true,c);
+assert.deepStrictEqual(a.filter(x=>x.day<=d[1000][0]),c.filter(x=>x.day<=d[1000][0]));
+console.log("tes volatilitas lolos")}

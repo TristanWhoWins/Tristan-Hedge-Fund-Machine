@@ -1,0 +1,12 @@
+pengembangan <2023
+ewma           aset 27 QLIKE 1.000 MAE 1.000 RMSE 1.000 IntervalScore 1.000 cakupan 78.6 meleset>3poin 5 menang QLIKE 0
+har            aset 27 QLIKE 1.012 MAE 1.273 RMSE 1.185 IntervalScore 1.004 cakupan 79.8 meleset>3poin 6 menang QLIKE 24
+lev            aset 27 QLIKE 1.003 MAE 1.260 RMSE 1.180 IntervalScore 1.006 cakupan 79.7 meleset>3poin 6 menang QLIKE 25
+combo          aset 27 QLIKE 0.938 MAE 1.062 RMSE 1.021 IntervalScore 0.994 cakupan 79.1 meleset>3poin 6 menang QLIKE 25
+combo+adaptif  aset 27 QLIKE 0.938 MAE 1.062 RMSE 1.021 IntervalScore 0.994 cakupan 79.9 meleset>3poin 0 menang QLIKE 25
+konfirmasi 2023+
+ewma           aset 29 QLIKE 1.000 MAE 1.000 RMSE 1.000 IntervalScore 1.000 cakupan 79.9 meleset>3poin 1 menang QLIKE 0
+har            aset 29 QLIKE 0.911 MAE 1.046 RMSE 1.020 IntervalScore 0.990 cakupan 79.4 meleset>3poin 3 menang QLIKE 26
+lev            aset 29 QLIKE 0.911 MAE 1.044 RMSE 1.018 IntervalScore 0.990 cakupan 79.3 meleset>3poin 3 menang QLIKE 26
+combo          aset 29 QLIKE 0.921 MAE 0.992 RMSE 0.982 IntervalScore 0.991 cakupan 79.7 meleset>3poin 2 menang QLIKE 27
+combo+adaptif  aset 29 QLIKE 0.921 MAE 0.992 RMSE 0.982 IntervalScore 0.992 cakupan 79.8 meleset>3poin 0 menang QLIKE 27

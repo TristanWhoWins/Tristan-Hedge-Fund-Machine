@@ -1,4 +1,5 @@
 import json, re, time, urllib.request as u, urllib.parse as p
+p_ = p
 import xml.etree.ElementTree as ET
 import os
 os.makedirs("data", exist_ok=True)
@@ -24,8 +25,12 @@ for s in SYMS:
         m = r["meta"]
         if s != "IDR=X":
             x = ET.fromstring(get("https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q="+p.quote((m.get("shortName") or s)+" stock when:2d")))
+            seen = set()
             for i in list(x.iter("item"))[:30]:
-                title = i.findtext("title"); news.append({"t":title,"u":i.findtext("link"),"s":0})
+                title = i.findtext("title")
+                key = title.rsplit(" - ", 1)[0].lower()
+                if key in seen: continue
+                seen.add(key); news.append({"t":title,"u":i.findtext("link"),"s":0})
         json.dump({"updated":int(time.time()),"cur":m.get("currency","USD"),"name":m.get("shortName",s),"bars":bars,"news":news}, open(f"data/{s}.json","w"))
     except Exception as e:
         print(s, e)
@@ -50,6 +55,14 @@ try:
         json.dump(d, open(f, "w"))
 except Exception as e:
     print("::warning::FinBERT gagal, sentimen tidak ditampilkan:", e)
+
+for s in U:  # long daily history for the research models
+    try:
+        r = json.loads(get(f"https://query1.finance.yahoo.com/v8/finance/chart/{p_.quote(s)}?range=10y&interval=1d"))["chart"]["result"][0]
+        q = r["indicators"].get("adjclose", [{}])[0].get("adjclose") or r["indicators"]["quote"][0]["close"]
+        json.dump({"bars": [[t,c,c,c,c,0] for t,c in zip(r["timestamp"], q) if c]}, open(f"data/daily_{s}.json","w"))
+    except Exception as e:
+        print("harian", s, e)
 
 bad = []  # every core asset must be present, long enough and recent
 for s in U:

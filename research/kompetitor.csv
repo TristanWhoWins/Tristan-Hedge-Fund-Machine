@@ -1,0 +1,76 @@
+simbol,grup,data_sampai,hari_uji,cakupan_persen,lebih_baik_dari_ewma_persen,rentang_bawah,rentang_atas,status
+AI,PLTR,2026-12-11,1448,80.0,7.7,4.70,5.26,andal
+ALAB,NVDA,2026-12-11,625,79.1,7.5,168.60,205.54,andal
+AMZN,PLTR SPCX NVDA,2026-12-11,7380,79.9,13.8,245.61,259.17,andal
+ASTS,SPCX,2026-12-11,1726,80.0,-48.5,21.99,25.83,rentang saja
+AVGO,NVDA,2026-12-11,4304,79.9,9.6,333.30,368.30,andal
+BAH,PLTR,2026-12-11,3979,80.0,7.1,104.33,110.63,andal
+BBAI,PLTR,2026-12-11,1370,80.0,9.6,1.61,1.81,andal
+BKSY,SPCX,2026-12-11,1692,79.8,3.7,15.14,17.86,andal
+CRDO,NVDA,2026-12-11,1163,79.7,8.4,80.07,96.71,andal
+FLY,SPCX,2026-12-11,279,79.9,0.6,18.23,21.43,andal
+GOOGL,PLTR NVDA,2026-12-11,5554,80.0,10.7,261.23,276.47,andal
+GSAT,SPCX,2026-12-11,4997,80.1,8.8,85.61,86.73,andal
+META,NVDA,2026-12-11,3602,79.8,12.8,662.47,712.21,andal
+MRVL,NVDA,2026-12-11,6591,79.9,4.2,137.29,160.43,andal
+MSFT,PLTR NVDA,2026-12-11,10206,80.0,7.9,427.53,452.29,andal
+MSTR,BTC-USD,2026-12-11,7110,80.0,10.5,55.63,64.69,andal
+NOW,PLTR,2026-12-11,3573,80.0,8.2,72.73,78.37,andal
+ORCL,PLTR,2026-12-11,10207,80.0,10.7,91.66,102.70,andal
+PL,SPCX,2026-12-11,1355,79.5,-11.7,10.82,12.88,rentang saja
+QCOM,NVDA,2026-12-11,8750,80.0,8.2,149.32,161.98,andal
+RKLB,SPCX,2026-12-11,1458,80.0,6.6,52.00,59.68,andal
+SNOW,PLTR,2026-12-11,1507,79.8,9.7,252.65,277.35,andal
+VSAT,SPCX,2026-12-11,7493,80.0,9.0,60.12,68.44,andal
+ADA-USD,,,0,,,,,tidak ada data
+AMD,,,0,,,,,tidak ada data
+ANET,,,0,,,,,tidak ada data
+ARM,,,0,,,,,tidak ada data
+ASML,,,0,,,,,tidak ada data
+AVAX-USD,,,0,,,,,tidak ada data
+BA,,,0,,,,,tidak ada data
+BA.L,,,0,,,,,tidak ada data
+BCH-USD,,,0,,,,,tidak ada data
+BNB-USD,,,0,,,,,tidak ada data
+CACI,,,0,,,,,tidak ada data
+COIN,,,0,,,,,tidak ada data
+DOGE-USD,,,0,,,,,tidak ada data
+DX-Y.NYB,,,0,,,,,tidak ada data
+ESLT,,,0,,,,,tidak ada data
+ETH-USD,,,0,,,,,tidak ada data
+ETL.PA,,,0,,,,,tidak ada data
+GC=F,,,0,,,,,tidak ada data
+GD,,,0,,,,,tidak ada data
+GLXY,,,0,,,,,tidak ada data
+HII,,,0,,,,,tidak ada data
+HO.PA,,,0,,,,,tidak ada data
+HYPE32196-USD,,,0,,,,,tidak ada data
+IBM,,,0,,,,,tidak ada data
+INTC,,,0,,,,,tidak ada data
+IRDM,,,0,,,,,tidak ada data
+LDO.MI,,,0,,,,,tidak ada data
+LDOS,,,0,,,,,tidak ada data
+LHX,,,0,,,,,tidak ada data
+LINK-USD,,,0,,,,,tidak ada data
+LMT,,,0,,,,,tidak ada data
+LTC-USD,,,0,,,,,tidak ada data
+MARA,,,0,,,,,tidak ada data
+MU,,,0,,,,,tidak ada data
+NOC,,,0,,,,,tidak ada data
+QQQ,,,0,,,,,tidak ada data
+RHM.DE,,,0,,,,,tidak ada data
+RIOT,,,0,,,,,tidak ada data
+RTX,,,0,,,,,tidak ada data
+SAAB-B.ST,,,0,,,,,tidak ada data
+SAIC,,,0,,,,,tidak ada data
+SATS,,,0,,,,,tidak ada data
+SESG.PA,,,0,,,,,tidak ada data
+SOL-USD,,,0,,,,,tidak ada data
+SPY,,,0,,,,,tidak ada data
+TRX-USD,,,0,,,,,tidak ada data
+TSAT,,,0,,,,,tidak ada data
+TSM,,,0,,,,,tidak ada data
+TXT,,,0,,,,,tidak ada data
+XMR-USD,,,0,,,,,tidak ada data
+XRP-USD,,,0,,,,,tidak ada data
+ZEC-USD,,,0,,,,,tidak ada data
