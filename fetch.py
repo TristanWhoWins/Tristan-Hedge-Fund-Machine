@@ -8,10 +8,16 @@ SYMS = sorted({*U, "IDR=X", *(x for g in U.values() for v in g.values() for x in
 def get(url):
     return urllib_open(u.Request(url, headers={"User-Agent":"Mozilla/5.0"}))
 def urllib_open(r):
-    return u.urlopen(r, timeout=30).read()
+    for i in range(3):
+        try:
+            return u.urlopen(r, timeout=30).read()
+        except Exception:
+            if i == 2:
+                raise
+            time.sleep(2 ** i)
 for s in SYMS:
     try:
-        r = json.loads(get(f"https://query1.finance.yahoo.com/v8/finance/chart/{p.quote(s)}?range=1y&interval=1h"))["chart"]["result"][0]
+        r = json.loads(get(f"https://query1.finance.yahoo.com/v8/finance/chart/{p.quote(s)}?range=2y&interval=1h"))["chart"]["result"][0]
         q = r["indicators"]["quote"][0]
         bars = [[t,o,h,l,c,v or 0] for t,o,h,l,c,v in zip(r["timestamp"],q["open"],q["high"],q["low"],q["close"],q["volume"]) if None not in (o,h,l,c)]
         news = []
@@ -44,3 +50,14 @@ try:
         json.dump(d, open(f, "w"))
 except Exception as e:
     print("::warning::FinBERT gagal, sentimen tidak ditampilkan:", e)
+
+bad = []  # every core asset must be present, long enough and recent
+for s in U:
+    try:
+        b = json.load(open(f"data/{s}.json"))["bars"]
+        if len(b) < (100 if s == "SPCX" else 600) or time.time() - b[-1][0] > 6 * 86400:
+            bad.append(s)
+    except FileNotFoundError:
+        bad.append(s)
+if bad:
+    raise SystemExit(f"Data aset utama tidak lengkap: {bad}")
