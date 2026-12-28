@@ -28,3 +28,8 @@ const p=volModel(d,"combo",true,a);assert(Math.abs(p.coverage-.8)<.05,"cakupan "
 volModel(d.map((k,i)=>i>1000?[k[0],9,10,8,9]:k),"combo",true,c);
 assert.deepStrictEqual(a.filter(x=>x.day<=d[1000][0]),c.filter(x=>x.day<=d[1000][0]));
 console.log("tes volatilitas lolos")}
+
+// cross-asset model finds a planted one-day lead and stays silent on noise
+{const {crossModel}=require('./xasset.js'),a=walk(1400).map((k,i)=>[i*86400,k[1],k[2],k[3],k[4]]);
+let p=100;const lead=a.map((k,i)=>{if(i>1)p*=1+.6*(a[i-1][4]/a[i-2][4]-1)+(rnd()-.5)*.01;return [i*86400,p,p,p,p]}),noise=walk(1400).map((k,i)=>[i*86400,k[1],k[2],k[3],k[4]]);
+assert(crossModel(a,lead).auc>.65);assert(crossModel(a,noise).auc<.56);console.log("tes lintas-aset lolos")}

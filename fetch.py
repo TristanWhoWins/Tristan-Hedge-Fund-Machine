@@ -64,6 +64,14 @@ for s in U:  # long daily history for the research models
     except Exception as e:
         print("harian", s, e)
 
+for s in SYMS:  # long daily closes for the cross-asset model
+    try:
+        r = json.loads(get(f"https://query1.finance.yahoo.com/v8/finance/chart/{p_.quote(s)}?range=10y&interval=1d"))["chart"]["result"][0]
+        q = r["indicators"].get("adjclose", [{}])[0].get("adjclose") or r["indicators"]["quote"][0]["close"]
+        json.dump({"bars": [[t,c,c,c,c,0] for t,c in zip(r["timestamp"], q) if c]}, open(f"data/long_{s}.json","w"))
+    except Exception as e:
+        print("panjang", s, e)
+
 bad = []  # every core asset must be present, long enough and recent
 for s in U:
     try:

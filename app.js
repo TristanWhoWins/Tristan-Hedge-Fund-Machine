@@ -83,7 +83,7 @@ async function open_(s){
     ws={close(){book&&book.close();k.close()}}}
   const age=(Date.now()/1000-D.updated)/60;
   $("#title").innerHTML=ic(s);$("#title").append(`${nm(s)} · ${D.name||s} · ${money(B.at(-1)[4])}`);
-  $("#news").innerHTML=`<h4>Berita</h4>Data diambil ${when(D.updated)}${age>60?". <b>Data lama, jangan dipakai trading.</b>":""}`;
+  $("#news").innerHTML=`<small>${extra(B)}</small><h4>Berita</h4>Data diambil ${when(D.updated)}${age>60?". <b>Data lama, jangan dipakai trading.</b>":""}`;
   for(const x of D.news){const a=document.createElement("a");a.href=x.u;a.target="_blank";a.textContent=(x.s>.15?"▲ ":x.s<-.15?"▼ ":"• ")+x.t;$("#news").append(a)}
 }
 function relative(a,b){const h=x=>new Map(x.map(q=>[Math.floor(q[0]/3600),q[4]])),m=h(b),v=[...h(a)].filter(([k])=>m.has(k)).map(([k,p])=>[p,m.get(k)]).slice(-300);
@@ -115,14 +115,17 @@ document.onclick=e=>{const t=e.target.closest("button");if(!t)return;const d=t.d
   if(d.tf){tf=+d.tf;off=0;A=null;resample()}else if(t.id==="go")return analyze();else if(t.id==="line")line=flip(line);else if(t.id==="bb")bb=flip(bb);else if(t.id==="fib")fib=flip(fib);else if(t.id==="ms"){ms=flip(ms);A=null}else if(t.id==="fit"){n=120;off=0;A=null}
   else if(t.id==="theme"){localStorage.theme=document.body.classList.toggle("light")?"light":"dark";skin()}else if(t.id==="cur"){if(!fx)return;idr=!idr;t.textContent=idr?"IDR":"USD"}draw()};
 new ResizeObserver(draw).observe(cv);
-(async()=>{U=await(await fetch("universe.json")).json();load("IDR=X").then(d=>fx=d.bars.at(-1)[4]).catch(()=>{});open_(sym)})();
+(async()=>{U=await(await fetch("universe.json")).json();load("IDR=X").then(d=>fx=d.bars.at(-1)[4]).catch(()=>{});const q=new URLSearchParams(location.search).get('panel');if(q){document.body.classList.add('panel');root=Object.keys(U).find(k=>k===q||Object.values(U[k]).join(' ').split(' ').includes(q))||root}open_(q||sym)})();
 function city(){const c=$("#city"),x=c.getContext("2d"),W=c.width=c.clientWidth,H=c.height=c.clientHeight;let seed=7;const r=()=>(seed=seed*48271%2147483647)/2147483647;
   for(let i=0;i<W;){const w=16+r()*34,h=H*(.25+r()*.65);x.fillStyle="#6b7f95";x.fillRect(i,H-h,w,h);if(r()>.6)x.fillRect(i+w/2,H-h-10,2,10);
     x.fillStyle="#d3a53f";for(let a=i+4;a<i+w-4;a+=7)for(let b=H-h+5;b<H-4;b+=8)if(r()>.72)x.fillRect(a,b,2,3);i+=w+2}}
 addEventListener("resize",city);city();
 skin();
 let prevBook=new Map();
-function book(o){const max=Math.max(...[...o.asks,...o.bids].map(x=>+x[1])),next=new Map();
+function extra(b){if(b.length<20)return "";const w=b.slice(-14),hi=Math.max(...w.map(k=>k[2])),lo=Math.min(...w.map(k=>k[3]));
+  const atr=w.reduce((s,k,i)=>{const p=b[b.length-14+i-1][4];return s+Math.max(k[2]-k[3],Math.abs(k[2]-p),Math.abs(k[3]-p))},0)/14;
+  return `Stochastic 14: ${(100*(b.at(-1)[4]-lo)/(hi-lo||1)).toFixed(0)} · ATR 14: ${money(atr)}`}
+function book(o){const bid=o.bids.reduce((s,x)=>s+ +x[1],0),ask=o.asks.reduce((s,x)=>s+ +x[1],0),spread=o.asks[0][0]-o.bids[0][0];const max=Math.max(...[...o.asks,...o.bids].map(x=>+x[1])),next=new Map();
   const row=(a,side)=>a.map(([p,q])=>{const k=side+p,was=prevBook.get(k);next.set(k,+q);
     return `<tr class="${was===undefined||+q>was?"fg":+q<was?"fr":""}" style="color:${side==="a"?"#ff5570":"#35c481"};background:linear-gradient(to left,${side==="a"?"#ff557033":"#35c48133"} ${(q/max*100).toFixed(0)}%,transparent 0)"><td>${money(+p)}</td><td>${(+q).toFixed(4)}</td></tr>`}).join("");
-  $("#book").innerHTML=`<h4>Order book</h4><table>${row([...o.asks].reverse(),"a")}${row(o.bids,"b")}</table>`;prevBook=next}
+  $("#book").innerHTML=`<h4>Order book</h4>Spread ${money(spread)} · imbalance bid ${(100*bid/(bid+ask)).toFixed(0)}%<table>${row([...o.asks].reverse(),"a")}${row(o.bids,"b")}</table>`;prevBook=next}
