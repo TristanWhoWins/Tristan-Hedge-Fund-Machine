@@ -24,7 +24,7 @@ const when=t=>new Date(t*1000).toLocaleString("id-ID",{day:"2-digit",month:"shor
 const pc=v=>(v>=0?"+":"")+(v*100).toFixed(2)+"%";
 function resample(){const m=new Map();for(const x of D.bars){const k=Math.floor(x[0]/(tf*3600)),a=m.get(k);if(!a)m.set(k,[...x]);else{a[2]=Math.max(a[2],x[2]);a[3]=Math.min(a[3],x[3]);a[4]=x[4];a[5]+=x[5]}}B=[...m.values()]}
 function draw(){
-  const W=cv.width=cv.clientWidth,H=cv.height=cv.clientHeight,css=v=>getComputedStyle(document.body).getPropertyValue(v),R=W-90;
+  const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);const css=v=>getComputedStyle(document.body).getPropertyValue(v),R=W-90;
   if(!B.length)return;
   const c=B.map(x=>x[4]),end=B.length-off,start=Math.max(0,end-n),step=R/(n+12),X=i=>(i-start+.5)*step;
   const e20=ema(c,20),e50=ema(c,50),e12=ema(c,12),e26=ema(c,26),mac=c.map((_,i)=>e12[i]-e26[i]),sg=ema(mac,9);
@@ -75,7 +75,7 @@ async function open_(s){
   $("#peers").innerHTML=Object.entries(U[root]).map(([k,v])=>`<h4>${k}</h4>`+v.split(" ").map(x=>`<button data-s="${x}" class="${x===s?"on":""}">${ic(x)}${nm(x)}</button>`).join("")).join("");
   try{const d=await load(s);if(s!==sym)return;D=d}catch(e){$("#title").textContent=nm(s);$("#out").textContent=e.message;return}
   if(s==="BTC-USD")try{let r=[];for(let i=0,end=Date.now();i<8;i++){const x=await(await fetch("https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=1000&endTime="+end)).json();if(!x.length)break;r=x.concat(r);end=x[0][0]-1}D.bars=r.map(k=>[k[0]/1000,+k[1],+k[2],+k[3],+k[4],+k[5]]);D.updated=Date.now()/1000;
-    ws=new WebSocket("wss://data-stream.binance.vision/ws/btcusdt@depth10@1000ms");ws.onmessage=m=>{const o=JSON.parse(m.data),row=(a,c)=>a.map(([p,q])=>`<tr style="color:${c}"><td>${money(+p)}</td><td>${(+q).toFixed(4)}</td></tr>`).join("");$("#book").innerHTML=`<h4>Order book</h4><table>${row([...o.asks].reverse(),"#d1344f")}${row(o.bids,"#2e9e6b")}</table>`}}catch(e){}
+    ws=new WebSocket("wss://data-stream.binance.vision/ws/btcusdt@depth10@1000ms");ws.onmessage=m=>book(JSON.parse(m.data))}catch(e){}
   if(s!==sym)return;resample();draw();
   if(s==="BTC-USD"){const k=new WebSocket("wss://data-stream.binance.vision/ws/btcusdt@kline_1h"),book=ws;
     k.onmessage=m=>{if(sym!==s)return k.close();const c=JSON.parse(m.data).k,bar=[c.t/1000,+c.o,+c.h,+c.l,+c.c,+c.v],last=D.bars.at(-1);
@@ -121,3 +121,8 @@ function city(){const c=$("#city"),x=c.getContext("2d"),W=c.width=c.clientWidth,
     x.fillStyle="#d3a53f";for(let a=i+4;a<i+w-4;a+=7)for(let b=H-h+5;b<H-4;b+=8)if(r()>.72)x.fillRect(a,b,2,3);i+=w+2}}
 addEventListener("resize",city);city();
 skin();
+let prevBook=new Map();
+function book(o){const max=Math.max(...[...o.asks,...o.bids].map(x=>+x[1])),next=new Map();
+  const row=(a,side)=>a.map(([p,q])=>{const k=side+p,was=prevBook.get(k);next.set(k,+q);
+    return `<tr class="${was===undefined||+q>was?"fg":+q<was?"fr":""}" style="color:${side==="a"?"#ff5570":"#35c481"};background:linear-gradient(to left,${side==="a"?"#ff557033":"#35c48133"} ${(q/max*100).toFixed(0)}%,transparent 0)"><td>${money(+p)}</td><td>${(+q).toFixed(4)}</td></tr>`}).join("");
+  $("#book").innerHTML=`<h4>Order book</h4><table>${row([...o.asks].reverse(),"a")}${row(o.bids,"b")}</table>`;prevBook=next}

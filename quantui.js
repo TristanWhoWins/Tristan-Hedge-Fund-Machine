@@ -49,7 +49,7 @@ async function papers(){
 }
 async function mlTable(){
   try{const r=await(await fetch("research/ml_report.json")).json();
-    return `<h4>Uji ML 5 hari (arsip, walk-forward)</h4><table><tr><td>Aset</td><td>Akurasi</td><td>Baseline</td><td>AUC</td><td>Return/thn model / tahan</td></tr>${Object.entries(r).map(([k,d])=>d.error?`<tr><td>${k}</td><td colspan="4">${d.error}</td></tr>`:`<tr><td>${k}</td><td>${pct(d.accuracy)}</td><td>${pct(d.baseline)}</td><td>${d.auc.toFixed(3)}</td><td>${pct(d.model.cagr)} / ${pct(d.hold.cagr)}</td></tr>`).join("")}</table><small>AUC 0,5 setara tebakan acak.</small>`}catch(e){return ""}
+    return `<h4>Evaluasi riset ML 5 hari (walk-forward, bukan sinyal live)</h4><table><tr><td>Aset</td><td>Akurasi</td><td>Baseline</td><td>AUC</td><td>Return/thn model / tahan</td></tr>${Object.entries(r).map(([k,d])=>d.error?`<tr><td>${k}</td><td colspan="4">${d.error}</td></tr>`:`<tr><td>${k}</td><td>${pct(d.accuracy)}</td><td>${pct(d.baseline)}</td><td>${d.auc.toFixed(3)}</td><td>${pct(d.model.cagr)} / ${pct(d.hold.cagr)}</td></tr>`).join("")}</table><small>AUC 0,5 setara tebakan acak.</small>`}catch(e){return ""}
 }
 async function report(){
   const out=$("#out");let r,src="data terbaru";

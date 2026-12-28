@@ -13,3 +13,9 @@ Alat riset dan paper trading dengan keputusan di tangan pengguna. Bukan broker, 
 
 ## Tes
 node test.js
+
+## Status model
+- Live di browser: model JavaScript (model.js, vol.js).
+- research/*.py hanya evaluator riset. Tidak menghasilkan bobot model untuk browser. ml.py eksperimental.
+- Workflow sengaja gagal kalau data atau laporan inti tidak valid. Hanya FinBERT yang opsional.
+- Tes offline: python3 tests/test_pipeline.py
