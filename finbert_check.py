@@ -1,7 +1,5 @@
-from transformers import pipeline
-clf = pipeline("text-classification", model="ProsusAI/finbert", top_k=None)
-for text, sign in [("The company reported record profit and raised its guidance.", 1),
-                   ("Shares plunged after the firm warned of heavy losses.", -1)]:
-    p = {x["label"]: x["score"] for x in clf([text])[0]}
-    assert (p["positive"] - p["negative"]) * sign > 0.5, f"FinBERT salah menilai: {text} {p}"
-print("FinBERT aktif dan lolos uji")
+from finbert import FinBert
+a, b = FinBert().score(["The company reported record profit and raised its guidance.",
+                        "Operating loss widened and sales fell sharply."])
+assert a > 0.5 and b < -0.5, f"FinBERT gagal uji: {a:.2f} {b:.2f}"
+print(f"FinBERT lolos uji: {a:.2f} {b:.2f}")

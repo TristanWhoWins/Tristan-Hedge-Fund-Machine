@@ -19,3 +19,7 @@ node test.js
 - research/*.py hanya evaluator riset. Tidak menghasilkan bobot model untuk browser. ml.py eksperimental.
 - Workflow sengaja gagal kalau data atau laporan inti tidak valid. Hanya FinBERT yang opsional.
 - Tes offline: python3 tests/test_pipeline.py
+
+## Wajib sekali saja: bobot FinBERT
+Buat Release dengan tag `finbert-v1`, lalu unggah `pytorch_model.bin` (440 MB) sebagai asset.
+Workflow memeriksa sidik SHA-256 sebelum memakainya. Berita live ditulis ke branch `live` tiap ~10 menit.

@@ -1,2 +1,2 @@
-torch
-transformers<5
+numpy
+tokenizers==0.22.1
