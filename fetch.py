@@ -62,10 +62,10 @@ for s in SYMS:  # long daily closes for the cross-asset model
 for s in SYMS:  # 5-minute bars including pre/post market; display only, never used by the models
     try:
         if s == "IDR=X": continue
-        r = json.loads(get(f"https://query1.finance.yahoo.com/v8/finance/chart/{p_.quote(s)}?range=5d&interval=5m&includePrePost=true"))["chart"]["result"][0]
+        r = json.loads(get(f"https://query1.finance.yahoo.com/v8/finance/chart/{p_.quote(s)}?range=5d&interval=1m&includePrePost=true"))["chart"]["result"][0]
         q = r["indicators"]["quote"][0]
         d = json.load(open(f"data/{s}.json"))
-        d["ext"] = [[t,o,h,l,c] for t,o,h,l,c in zip(r["timestamp"],q["open"],q["high"],q["low"],q["close"]) if None not in (o,h,l,c)]
+        d["ext"] = [[t,o,h,l,c,v or 0] for t,o,h,l,c,v in zip(r["timestamp"],q["open"],q["high"],q["low"],q["close"],q["volume"]) if None not in (o,h,l,c)]
         json.dump(d, open(f"data/{s}.json","w"))
     except Exception as e:
         print("ext", s, e)

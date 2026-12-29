@@ -121,7 +121,7 @@ async function analyze(){
 }
 document.onclick=e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset,flip=v=>{t.classList.toggle("on",!v);return !v};
   if(d.s)return open_(d.s);if(d.fb){localStorage.fb=JSON.stringify([...store("fb"),{s:sym,x:JSON.parse($("#out").dataset.x),y:+d.fb}]);return analyze()}
-  if(d.tf){tf=+d.tf;off=0;A=null;resample()}else if(t.id==="go")return analyze();else if(t.id==="line")line=flip(line);else if(t.id==="bb")bb=flip(bb);else if(t.id==="fib")fib=flip(fib);else if(t.id==="ms"){ms=flip(ms);A=null}else if(t.id==="fit"){n=120;off=0;A=null}
+  if(d.tf){tf=+d.tf;off=0;A=null;resample();if(tf<1&&!B.length)$("#out").textContent="Data menit (pre/post) belum tersedia untuk aset ini. Jalankan workflow versi terbaru."}else if(t.id==="go")return analyze();else if(t.id==="line")line=flip(line);else if(t.id==="bb")bb=flip(bb);else if(t.id==="fib")fib=flip(fib);else if(t.id==="ms"){ms=flip(ms);A=null}else if(t.id==="fit"){n=120;off=0;A=null}
   else if(t.id==="theme"){localStorage.theme=document.body.classList.toggle("light")?"light":"dark";skin()}else if(t.id==="cur"){if(!fx)return;idr=!idr;t.textContent=idr?"IDR":"USD"}draw()};
 new ResizeObserver(draw).observe(cv);
 (async()=>{U=await(await fetch("universe.json")).json();load("IDR=X").then(d=>fx=d.bars.at(-1)[4]).catch(()=>{});const q=new URLSearchParams(location.search).get('panel');if(q){document.body.classList.add('panel');root=Object.keys(U).find(k=>k===q||Object.values(U[k]).join(' ').split(' ').includes(q))||root}open_(q||sym)})();

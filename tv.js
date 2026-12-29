@@ -34,7 +34,8 @@ draw=function(){
   chart.applyOptions({layout:{background:{color:light?"#fff":"#000"},textColor:light?"#17202a":"#aab6c3"},grid:{vertLines:{color:light?"#eef1f4":"#12171e"},horzLines:{color:light?"#eef1f4":"#12171e"}}});
   const m=k(),c=B.map(x=>x[4]);times=B.map(x=>x[0]);
   const s=(series,v)=>series.setData(v.map((value,i)=>({time:times[i],value})));
-  candle.setData(B.map(x=>({time:x[0],open:x[1]*m,high:x[2]*m,low:x[3]*m,close:x[4]*m})));candle.applyOptions({visible:!line});
+  candle.setData(B.map(x=>{const d={time:x[0],open:x[1]*m,high:x[2]*m,low:x[3]*m,close:x[4]*m},z=tf<1&&!sym.endsWith("-USD")?session(x[0]):"";
+    if(z==="pre-market")d.color=d.wickColor=x[4]>=x[1]?"#e0b040":"#8a6a1e";else if(z==="post-market")d.color=d.wickColor=x[4]>=x[1]?"#4aa3ff":"#2a5d99";return d}));candle.applyOptions({visible:!line});
   s(close,c.map(v=>v*m));close.applyOptions({visible:!!line});
   s(e20,ema(c,20).map(v=>v*m));s(e50,ema(c,50).map(v=>v*m));
   const band=q=>c.map((_,i)=>{const w=c.slice(Math.max(0,i-19),i+1),a=mean(w);return (a+q*Math.sqrt(mean(w.map(v=>(v-a)**2))))*m});
@@ -47,10 +48,10 @@ draw=function(){
   const pl=(price,color,title)=>lines.push(candle.createPriceLine({price:price*m,color,title,lineWidth:1,lineStyle:2}));
   if(Z){pl(Z.low[0],"#2e9e6b","rendah");pl(Z.low[1],"#2e9e6b","");pl(Z.high[0],"#d1344f","");pl(Z.high[1],"#d1344f","tinggi")}
   if(fib&&B.length){const v=B.slice(-120),hi=Math.max(...v.map(x=>x[2])),lo=Math.min(...v.map(x=>x[3]));for(const r of [.382,.5,.618])pl(hi-(hi-lo)*r,"#888","Fib "+r)}
-  if(B.length){const z=B.at(-1);legend.textContent=`${nm(sym)} · ${tf===24?"1d":tf+"h"} · O ${money(z[1])} H ${money(z[2])} L ${money(z[3])} C ${money(z[4])} · RSI dan MACD di panel bawah`;drawings();const id=sym+tf;if(id!==key){key=id;chart.timeScale().setVisibleLogicalRange({from:B.length-140,to:B.length+12})}}
+  if(B.length){const z=B.at(-1);legend.textContent=`${nm(sym)} · ${tfName()} · O ${money(z[1])} H ${money(z[2])} L ${money(z[3])} C ${money(z[4])} · RSI dan MACD di panel bawah`;drawings();const id=sym+tf+m;if(id!==key){key=id;chart.panes().forEach((_,i)=>chart.priceScale("right",i).applyOptions({autoScale:true}));chart.timeScale().setVisibleLogicalRange({from:B.length-140,to:B.length+12})}}
 };
 chart.subscribeCrosshairMove(p=>{const i=p.time?times.indexOf(p.time):B.length-1,q=B[i];if(!q){legend.textContent="";return}
-  legend.textContent=`${nm(sym)} · ${tf===24?"1d":tf+"h"} · ${when(q[0])}  O ${money(q[1])}  H ${money(q[2])}  L ${money(q[3])}  C ${money(q[4])}  ${pc(q[4]/q[1]-1)}  Vol ${q[5].toLocaleString("id-ID")}`});
+  legend.textContent=`${nm(sym)} · ${tfName()} · ${when(q[0])}  O ${money(q[1])}  H ${money(q[2])}  L ${money(q[3])}  C ${money(q[4])}  ${pc(q[4]/q[1]-1)}  Vol ${q[5].toLocaleString("id-ID")}`});
 chart.subscribeClick(p=>{const want=tool||(ms?"m":"");if(!want||!p.point)return;const i=Math.round(chart.timeScale().coordinateToLogical(p.point.x)),price=candle.coordinateToPrice(p.point.y);
   if(price===null||!times.length)return;const pt={t:times[Math.max(0,Math.min(times.length-1,i))],p:price/k()};
   if(want==="h")save([...saved(),{type:"h",p:pt.p}]);else if(!first){first=pt;return}else{save([...saved(),{type:want,a:first,b:pt}]);first=null}drawings()});
@@ -62,5 +63,5 @@ btn("Log",b=>{const on=b.classList.toggle("on");chart.priceScale("right").applyO
 btn("Layar penuh",()=>document.fullscreenElement?document.exitFullscreen():box.requestFullscreen());
 addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;if(e.key==="Escape"){first=null;tool="";for(const x of [tl,hl])x.classList.remove("on")}
   if(e.altKey&&e.code==="KeyT")pick("t",tl);if(e.altKey&&e.code==="KeyH")pick("h",hl);if(e.altKey&&e.code==="KeyR"){chart.priceScale("right").applyOptions({autoScale:true});chart.timeScale().scrollToRealTime()}});
-window.TV={chart};if(B.length)draw();
+window.TV={chart,candle,close};if(B.length)draw();
 })();
