@@ -33,3 +33,12 @@ console.log("tes volatilitas lolos")}
 {const {crossModel}=require('./xasset.js'),a=walk(1400).map((k,i)=>[i*86400,k[1],k[2],k[3],k[4]]);
 let p=100;const lead=a.map((k,i)=>{if(i>1)p*=1+.6*(a[i-1][4]/a[i-2][4]-1)+(rnd()-.5)*.01;return [i*86400,p,p,p,p]}),noise=walk(1400).map((k,i)=>[i*86400,k[1],k[2],k[3],k[4]]);
 assert(crossModel(a,lead).auc>.65);assert(crossModel(a,noise).auc<.56);console.log("tes lintas-aset lolos")}
+
+// live stream decoder and US session classification
+{const {decodePricing,session}=require('./ext.js');
+const f=Buffer.alloc(4);f.writeFloatLE(123.5);
+const msg=Buffer.concat([Buffer.from([10,4]),Buffer.from('PLTR'),Buffer.from([21]),f,Buffer.from([24,0xd0,0x0f])]);
+assert.deepStrictEqual(decodePricing(msg.toString('base64')),{id:'PLTR',price:123.5,time:1000});
+const t=(h,m)=>Date.UTC(2026,11,30,h,m)/1000;  // Wednesday, New York is UTC-5
+assert.deepStrictEqual([t(8,0),t(10,0),t(15,0),t(22,0),t(3,0)].map(session),['tutup','pre-market','reguler','post-market','tutup']);
+console.log("tes pre/post lolos")}

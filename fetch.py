@@ -59,6 +59,17 @@ for s in SYMS:  # long daily closes for the cross-asset model
     except Exception as e:
         print("panjang", s, e)
 
+for s in SYMS:  # 5-minute bars including pre/post market; display only, never used by the models
+    try:
+        if s == "IDR=X": continue
+        r = json.loads(get(f"https://query1.finance.yahoo.com/v8/finance/chart/{p_.quote(s)}?range=5d&interval=5m&includePrePost=true"))["chart"]["result"][0]
+        q = r["indicators"]["quote"][0]
+        d = json.load(open(f"data/{s}.json"))
+        d["ext"] = [[t,o,h,l,c] for t,o,h,l,c in zip(r["timestamp"],q["open"],q["high"],q["low"],q["close"]) if None not in (o,h,l,c)]
+        json.dump(d, open(f"data/{s}.json","w"))
+    except Exception as e:
+        print("ext", s, e)
+
 bad = []  # every core asset must be present, long enough and recent
 for s in U:
     try:
