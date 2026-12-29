@@ -22,7 +22,7 @@ async function runQuant(){
   out.innerHTML=`${callout(ok,ok?"Lolos out-of-sample. Lanjut paper trading.":j.blocked?"DIBLOKIR: hasil nyata jurnal rata-rata rugi.":"TIDAK LOLOS: jangan pasang order.")}
   <h4>Parameter terpilih dari 50% data awal</h4>Lebar zona ${m.width}, jarak stop ${m.sm}. Positif di data validasi: ${m.robust} dari 9 kombinasi.<br>Validasi (25%): ${summary(m.val)}
   <h4>Uji akhir (25% terakhir)</h4>${summary(m.test)}<div id="eq" style="height:160px"></div>
-  ${ok&&fresh?`Limit beli <b>${money(q.entry)}</b><br>Target <b>${money(q.tp)}</b><br>Stop <b>${money(q.stop)}</b><br>Unit <b>${size(val("#cap",1000),val("#risk",1)/100,q,cost).toFixed(4)}</b> (modal dalam ${D.cur})`:ok?"Data lebih dari 3 jam, order disembunyikan.":"Syarat: validasi minimal 30 trade dengan batas bawah CI di atas 0, uji akhir minimal 20 trade dan positif, 6 dari 9 kombinasi positif."}
+  Rencana order dinonaktifkan: strategi zona belum lolos validasi ulang.
   ${pairs.length?`<h4>Pair trading dengan uji kointegrasi</h4><table><tr><td>Lawan</td><td>Trade</td><td>Rata-rata</td><td>Lolos</td></tr>${pairs.map(([c,x])=>`<tr><td>${nm(c)}</td><td>${x.n}</td><td>${x.n?pct(x.mean):"-"}</td><td>${x.pass?"ya":"tidak"}</td></tr>`).join("")}</table>`:""}`;
   equity(m.test.eq);
 }

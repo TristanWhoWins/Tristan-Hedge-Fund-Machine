@@ -1,7 +1,7 @@
 // The model proposes, the person decides, the next daily close scores both.
 const annual=s=>s.endsWith("-USD")?365:252;
 async function review(){
-  if(!D)return;const out=$("#out"),today=Math.floor(Date.now()/86400000)*86400,d=daily(D.bars).filter(x=>x[0]<today),p=volModel(d);
+  if(!D)return;const why=closed();if(why){$("#out").textContent=why;return}const out=$("#out"),today=Math.floor(Date.now()/86400000)*86400,d=daily(D.bars).filter(x=>x[0]<today),p=volModel(d);
   if(!p){out.textContent="Riwayat harian belum cukup untuk usulan.";return}
   const s=sym,size=Math.min(1,.2/(p.sigma*Math.sqrt(annual(s)))),log=store("h"),pc=x=>(x*100).toFixed(1)+"%";
   let n=0,inside=0,model=0,human=0;

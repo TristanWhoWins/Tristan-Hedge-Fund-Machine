@@ -15,6 +15,11 @@ def check_data():
             gaps = sum(b - a > 5 * 86400 for a, b in zip(t, t[1:]))
             if gaps: print(f"::warning::{name}: {gaps} celah lebih dari 5 hari")
 
+def check_sentiment():
+    for s in CORE:
+        d = json.load(open(f"data/{s}.json"))
+        assert not d["news"] or d.get("model") == "FinBERT", f"{s}: berita belum dinilai FinBERT"
+
 def check_reports():
     for path, keys in (("data/report.json", CORE), ("data/papers.json", CORE),
                        ("research/ml_report.json", ["PLTR", "SPCX", "LMT", "NVDA", "BTC"])):
@@ -25,5 +30,5 @@ def check_reports():
                 assert s in SHORT_OK, f"{path}: {s} gagal: {r[s]['error']}"
                 print(f"::warning::{path}: {s}: {r[s]['error']}")
 
-{"data": check_data, "reports": check_reports}[sys.argv[1]]()
+{"sentiment": check_sentiment, "data": check_data, "reports": check_reports}[sys.argv[1]]()
 print("valid:", sys.argv[1])

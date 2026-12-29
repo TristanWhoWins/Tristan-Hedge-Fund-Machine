@@ -74,10 +74,12 @@ async function open_(s){
   $("#rail").innerHTML=Object.keys(U).map(k=>`<button data-s="${k}" class="${k===root?"on":""}">${ic(k)}${nm(k)}</button>`).join("");
   $("#peers").innerHTML=Object.entries(U[root]).map(([k,v])=>`<h4>${k}</h4>`+v.split(" ").map(x=>`<button data-s="${x}" class="${x===s?"on":""}">${ic(x)}${nm(x)}</button>`).join("")).join("");
   try{const d=await load(s);if(s!==sym)return;D=d}catch(e){$("#title").textContent=nm(s);$("#out").textContent=e.message;return}
+  const PAIR={BTC:"btc",ETH:"eth",SOL:"sol",BNB:"bnb",XRP:"xrp",ADA:"ada",AVAX:"avax",TRX:"trx",DOGE:"doge",LTC:"ltc",BCH:"bch",ZEC:"zec",LINK:"link"}[nm(s)];
+  if(PAIR&&s!=="BTC-USD"){ws=new WebSocket(`wss://data-stream.binance.vision/ws/${PAIR}usdt@depth20@100ms`);ws.onmessage=m=>book(JSON.parse(m.data))}
   if(s==="BTC-USD")try{let r=[];for(let i=0,end=Date.now();i<8;i++){const x=await(await fetch("https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=1000&endTime="+end)).json();if(!x.length)break;r=x.concat(r);end=x[0][0]-1}D.bars=r.map(k=>[k[0]/1000,+k[1],+k[2],+k[3],+k[4],+k[5]]);D.updated=Date.now()/1000;
-    ws=new WebSocket("wss://data-stream.binance.vision/ws/btcusdt@depth10@1000ms");ws.onmessage=m=>book(JSON.parse(m.data))}catch(e){}
+    ws=new WebSocket("wss://data-stream.binance.vision/ws/btcusdt@depth20@100ms");ws.onmessage=m=>book(JSON.parse(m.data))}catch(e){}
   if(s!==sym)return;resample();draw();
-  if(s==="BTC-USD"){const k=new WebSocket("wss://data-stream.binance.vision/ws/btcusdt@kline_1h"),book=ws;
+  if(sym==="BTC-USD"){const k=new WebSocket("wss://data-stream.binance.vision/ws/btcusdt@kline_1h"),book=ws;
     k.onmessage=m=>{if(sym!==s)return k.close();const c=JSON.parse(m.data).k,bar=[c.t/1000,+c.o,+c.h,+c.l,+c.c,+c.v],last=D.bars.at(-1);
       if(bar[0]===last[0])D.bars[D.bars.length-1]=bar;else if(bar[0]>last[0])D.bars.push(bar);D.updated=Date.now()/1000;resample();draw()};
     ws={close(){book&&book.close();k.close()}}}
@@ -92,12 +94,20 @@ function relative(a,b){const h=x=>new Map(x.map(q=>[Math.floor(q[0]/3600),q[4]])
   for(let i=12;i<v.length;i++)sp.push(v[i][0]/v[i-12][0]-1-beta*(v[i][1]/v[i-12][1]-1));
   const mu=mean(sp),z=(sp.at(-1)-mu)/Math.sqrt(mean(sp.map(x=>(x-mu)**2)));
   return {rr:v.at(-1)[0]/v.at(-13)[0]-v.at(-1)[1]/v.at(-13)[1],corr,beta,z}}
+function closed(){if(!D)return "Data belum ada.";const now=Date.now()/1000,age=now-D.updated,p=D.session;
+  if(age>3*3600)return "Data lebih dari 3 jam. Analisis ditutup demi keamanan.";
+  if(sym.endsWith("-USD"))return "";
+  return p&&now>=p.start&&now<=p.end?"":"Bursa sedang tutup atau jadwalnya tidak diketahui. Analisis ditutup demi keamanan."}
+// keep forecast bounds inside what this asset actually did over 12 bars (2.5th to 97.5th percentile)
+function sane(p,b){const lo=[],hi=[];for(let i=Math.max(0,b.length-2000);i<b.length-12;i++){const n=b.slice(i+1,i+13);lo.push(Math.min(...n.map(k=>k[3]))/b[i][4]-1);hi.push(Math.max(...n.map(k=>k[2]))/b[i][4]-1)}
+  const q=(a,x)=>a.sort((m,n)=>m-n)[Math.floor(x*(a.length-1))],c=b.at(-1)[4],cl=(v,a)=>Math.min(c*(1+q(a,.975)),Math.max(c*(1+q(a,.025)),v));
+  return {...p,low:p.low.map(v=>cl(v,lo)),high:p.high.map(v=>cl(v,hi))}}
 async function analyze(){
-  if(!D)return;const s=sym,b=D.bars.slice(0,-1),f=features(b),out=$("#out");
+  if(!D)return;const why=closed();if(why){$("#out").textContent=why;return}const s=sym,b=D.bars.slice(0,-1),f=features(b),out=$("#out");
   if(b.length<300){out.textContent="Riwayat belum cukup untuk dianalisis.";return}
   out.textContent="Melatih model...";await new Promise(r=>setTimeout(r,30));
   const J=store("j"),K=journal(b,J.filter(j=>j.s===s),costs());
-  const t=calibrate(b,f,K),p=predict(b,f,b.length-1,t.width),m=learn(b,f,store("fb").filter(x=>x.s===s)),score=D.news.length?mean(D.news.map(x=>x.s)):0,at=b.at(-1)[0];
+  const t=calibrate(b,f,K),p=sane(predict(b,f,b.length-1,t.width),b),m=learn(b,f,[]),score=D.news.length?mean(D.news.map(x=>x.s)):0,at=b.at(-1)[0];
   if(!J.some(j=>j.s===s&&j.t===at))localStorage.j=JSON.stringify([...J,{s,t:at,low:p.low,high:p.high}].slice(-500));
   const rows=[];
   if(U[s])await Promise.all(Object.values(U[s]).join(" ").split(" ").map(async q=>{try{const r=relative(b,(await load(q)).bars);if(r)rows.push([q,r])}catch(e){}}));
@@ -106,7 +116,6 @@ async function analyze(){
   out.innerHTML=`<h4>${s==="BTC-USD"||s.endsWith("-USD")?"12 jam ke depan":"12 jam perdagangan ke depan (bursa tutup tidak dihitung)"}</h4>Terendah <b>${p.low.map(money).join(" - ")}</b><br>Tertinggi <b>${p.high.map(money).join(" - ")}</b>
   <h4>Model teknikal</h4>Peluang naik ${pc0(m.up)}. Akurasi uji ${pc0(m.acc)}, tebakan polos ${pc0(m.base)}.${m.acc<=m.base?" <b>Model belum punya keunggulan, abaikan arahnya.</b>":""}<br>Skor Brier ${m.brier.toFixed(3)} (0,25 setara lempar koin).<br>Lebar zona terkalibrasi ${t.width.toFixed(2)} dari ${t.n} sampel. Zona tersentuh: bawah ${pc0(t.lo)}, atas ${pc0(t.hi)}.<br>Jurnal (${K.n} jatuh tempo): low di zona ${K.low}, high di zona ${K.high}, keduanya ${K.joint}, order terisi ${K.fill}, kena target ${K.tp}, kena stop ${K.stop}, PnL bersih rata-rata ${K.pnl.length?pct(mean(K.pnl)):"-"}.
   <h4>Sentimen berita</h4>${D.model&&D.news.length?(score>.15?"Positif":score<-.15?"Negatif":"Netral")+" · skor FinBERT "+score.toFixed(2)+" (−1 sampai 1) dari "+D.news.length+" judul. Mengukur nada berita, belum terbukti memprediksi harga.":"Belum tersedia"}
-  <h4>Hasil trading Anda</h4><button data-fb="1">Arah naik (untung beli)</button> <button data-fb="0">Arah turun (rugi beli)</button>
   ${rows.length?`<h4>Relatif terhadap pembanding</h4><table><tr><td>Aset</td><td>Selisih 12 bar</td><td>Korelasi</td><td>Beta</td><td>Z</td></tr>${rows.sort((a,b)=>b[1].z-a[1].z).map(([q,r])=>`<tr><td>${nm(q)}</td><td>${pc(r.rr)}</td><td>${r.corr.toFixed(2)}</td><td>${r.beta.toFixed(2)}</td><td>${r.z.toFixed(1)}</td></tr>`).join("")}</table>`:""}`;
   out.dataset.x=JSON.stringify(f.at(-1));
 }

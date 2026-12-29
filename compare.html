@@ -5,20 +5,29 @@ body{margin:0;background:#000;color:#d5dde5;font:13px system-ui}header{padding:8
 .slot h3{margin:0;padding:4px 8px;display:flex;justify-content:space-between;background:#0b0e13}.slot h3 button{background:none;border:0;color:#d5dde5;cursor:pointer}
 iframe{border:0;flex:1;width:100%}.dragging iframe{pointer-events:none}.empty{margin:auto;color:#8494a5}.slot.max{position:fixed;inset:0;height:auto;z-index:5;background:#000}
 #warn{padding:8px}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #1d242d;padding:4px}.down{color:#ff5570}@media(max-width:900px){#grid{grid-template-columns:1fr}}
-</style></head><body><header><a href="index.html">← Utama</a><b>Terminal 4 aset.</b> Klik nama untuk buka atau tutup, atau seret ke jendela.<div id="chips"></div></header>
-<div id="warn"></div><div id="grid"></div><script src="vol.js"></script><script src="xasset.js"></script><script>
+.light,.light body{background:#fff}body.light{background:#fff;color:#17202a}.light #chips button,.light .slot h3,.light #theme{background:#fff;color:#17202a}.light .slot h3 button{color:#17202a}.light .slot,.light td{border-color:#e3e7ec}
+</style></head><body><header><a href="index.html">← Utama</a><button id="theme">Terang / gelap</button> <b>Terminal 4 aset.</b> Klik nama untuk buka atau tutup, atau seret ke jendela.<div id="chips"></div></header>
+<div id="matrix" style="padding:8px"></div><div id="warn"></div><div id="grid"></div><script src="vol.js"></script><script src="xasset.js"></script><script>
 const $=s=>document.querySelector(s),nm=s=>s.replace(/32196|-USD/g,""),pct=x=>(x*100).toFixed(1)+"%";
 let slots=["NVDA","AVGO","MSFT","AMZN"];try{const v=JSON.parse(localStorage.slots);if(v.length===4)slots=v}catch(e){}
 const grid=$("#grid"),els=[0,1,2,3].map(i=>{const d=document.createElement("div");d.className="slot";grid.append(d);
   d.ondragover=e=>{e.preventDefault();d.classList.add("over")};d.ondragleave=()=>d.classList.remove("over");
   d.ondrop=e=>{e.preventDefault();d.classList.remove("over");set(i,e.dataTransfer.getData("text"))};return d});
-function set(i,s){if(s){const j=slots.indexOf(s);if(j>=0)slots[j]=slots[i]}slots[i]=s;localStorage.slots=JSON.stringify(slots);draw();warn()}
+function set(i,s){if(s){const j=slots.indexOf(s);if(j>=0)slots[j]=slots[i]}slots[i]=s;localStorage.slots=JSON.stringify(slots);draw();warn();matrix()}
 function toggle(s){const i=slots.indexOf(s);if(i>=0)return set(i,"");const free=slots.indexOf("");set(free<0?3:free,s)}
 function draw(){els.forEach((d,i)=>{const s=slots[i];if(d.dataset.s===s&&d.firstChild)return;d.dataset.s=s;
     d.innerHTML=s?`<h3><span>${nm(s)}</span><span><button data-a="max">Perbesar</button><button data-a="x">Tutup</button></span></h3><iframe title="${nm(s)}" src="index.html?panel=${encodeURIComponent(s)}"></iframe>`:`<span class="empty">Seret atau klik nama aset</span>`;
     d.onclick=e=>{const a=e.target.dataset.a;if(a==="x")set(i,"");if(a==="max")d.classList.toggle("max")}});
   document.querySelectorAll("#chips button").forEach(b=>b.classList.toggle("on",slots.includes(b.dataset.s)))}
 const load=async s=>{let r=await fetch(`data/long_${s}.json`,{cache:"no-cache"});if(!r.ok)r=await fetch(`data/${s}.json`,{cache:"no-cache"});if(!r.ok)throw 0;return daily((await r.json()).bars).filter(k=>k[0]<Math.floor(Date.now()/864e5)*86400)};
+const light=localStorage.theme==="light";document.body.classList.toggle("light",light);
+$("#theme").onclick=()=>{localStorage.theme=localStorage.theme==="light"?"dark":"light";location.reload()};
+async function matrix(){const open=slots.filter(Boolean),box=$("#matrix"),d={};if(open.length<2){box.textContent="";return}
+  for(const s of open)try{d[s]=await load(s)}catch(e){}
+  const have=open.filter(s=>d[s]),R={};for(const a of have)for(const b of have)if(a!==b)R[a+b]=comove(d[a],d[b]);
+  const cell=(a,b)=>{if(a===b)return "<td>-</td>";const r=R[a+b];return r?`<td style="background:${r.corr>0?"rgba(53,196,129,":"rgba(255,85,112,"}${Math.min(.6,Math.abs(r.corr))})">${r.corr.toFixed(2)} <small>(60h ${r.corr60.toFixed(2)})</small></td>`:"<td>data kurang</td>"};
+  const notes=have.flatMap(a=>have.filter(b=>b!==a&&R[a+b]?.valid).map(b=>`<li>Saat ${nm(a)} turun tajam, ${nm(b)} ikut turun di hari yang sama pada ${pct(R[a+b].downRate)} dari ${R[a+b].shocks} kejadian uji.</li>`));
+  box.innerHTML=`<b>Korelasi Pearson antar semua jendela</b> (250 hari; dalam kurung 60 hari)<table><tr><td></td>${have.map(s=>`<td><b>${nm(s)}</b></td>`).join("")}</tr>${have.map(a=>`<tr><td><b>${nm(a)}</b></td>${have.map(b=>cell(a,b)).join("")}</tr>`).join("")}</table><b>Pola hari yang sama yang lolos uji out-of-sample</b><ul>${notes.join("")||"<li>Tidak ada pasangan yang lolos.</li>"}</ul>`}
 let run=0;
 async function warn(){const id=++run,open=slots.filter(Boolean),box=$("#warn");if(open.length<2){box.textContent="Buka minimal dua aset untuk analisis lintas-aset.";return}
   box.textContent="Melatih model lintas-aset...";await new Promise(r=>setTimeout(r,30));const [s,...ts]=open,rows=[];let src;
@@ -30,5 +39,5 @@ async function warn(){const id=++run,open=slots.filter(Boolean),box=$("#warn");i
   <table><tr><td>Aset</td><td>Gerak bersama di hari yang sama (beta × acuan)</td><td>Peluang turun hari berikutnya</td><td>AUC uji</td><td>Status sinyal</td></tr>${rows.map(([t,r])=>r?`<tr><td>${nm(t)}</td><td>${pct(r.beta*r.move)}</td><td>${r.level==="tidak ada sinyal"?"<i>tidak dapat diandalkan</i>":pct(r.pDown)}</td><td>${r.auc.toFixed(3)}</td><td>${r.level}</td></tr>`:`<tr><td>${nm(t)}</td><td colspan="4">data kurang</td></tr>`).join("")}</table>`}
 (async()=>{const U=await(await fetch("universe.json")).json(),all=[...new Set(Object.entries(U).flatMap(([k,g])=>[k,...Object.values(g).join(" ").split(" ")]))];
   for(const s of all){const b=document.createElement("button");b.textContent=nm(s);b.dataset.s=s;b.draggable=true;b.ondragstart=e=>{e.dataTransfer.setData("text",s);document.body.classList.add("dragging")};b.ondragend=()=>document.body.classList.remove("dragging");b.onclick=e=>{if(e.detail<2)toggle(s)};$("#chips").append(b)}
-  draw();warn()})();
+  draw();matrix();warn()})();
 </script></body></html>

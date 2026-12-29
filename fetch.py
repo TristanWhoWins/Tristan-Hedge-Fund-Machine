@@ -31,7 +31,7 @@ for s in SYMS:
                 key = title.rsplit(" - ", 1)[0].lower()
                 if key in seen: continue
                 seen.add(key); news.append({"t":title,"u":i.findtext("link"),"s":0})
-        json.dump({"updated":int(time.time()),"cur":m.get("currency","USD"),"name":m.get("shortName",s),"bars":bars,"news":news}, open(f"data/{s}.json","w"))
+        json.dump({"updated":int(time.time()),"cur":m.get("currency","USD"),"session":m.get("currentTradingPeriod",{}).get("regular"),"name":m.get("shortName",s),"bars":bars,"news":news}, open(f"data/{s}.json","w"))
     except Exception as e:
         print(s, e)
 import glob

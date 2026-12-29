@@ -22,3 +22,18 @@ function crossModel(src,tgt){
     level:n>=500&&auc>=.53&&skill>0?"teruji lemah":"tidak ada sinyal"};
 }
 if(typeof module!=="undefined")module.exports={crossModel};
+
+// Same-day co-movement, validated out of sample: beta is estimated on the previous 250 days only.
+function comove(src,tgt){
+  const ret=d=>new Map(d.slice(1).map((k,i)=>[k[0],k[4]/d[i][4]-1])),A=ret(src),B=ret(tgt),days=[...A.keys()].filter(t=>B.has(t));
+  if(days.length<500)return null;
+  const a=days.map(t=>A.get(t)),b=days.map(t=>B.get(t)),av=v=>v.reduce((s,x)=>s+x,0)/v.length;
+  const fit=(x,y)=>{const mx=av(x),my=av(y),cxy=av(x.map((q,i)=>(q-mx)*(y[i]-my))),vx=av(x.map(q=>(q-mx)**2)),vy=av(y.map(q=>(q-my)**2));return {beta:cxy/vx,corr:cxy/Math.sqrt(vx*vy),mx,my,sx:Math.sqrt(vx)}};
+  let sse=0,sse0=0,hit=0,m=0,down=0;
+  for(let i=250;i<days.length;i++){const f=fit(a.slice(i-250,i),b.slice(i-250,i)),p=f.my+f.beta*(a[i]-f.mx);sse+=(b[i]-p)**2;sse0+=(b[i]-f.my)**2;
+    if(a[i]<-f.sx){m++;down+=b[i]<0;hit+=(b[i]<0)===(p<0)}}
+  const last=fit(a.slice(-250),b.slice(-250)),recent=fit(a.slice(-60),b.slice(-60)),skill=1-sse/sse0;
+  return {day:days.at(-1),n:days.length-250,beta:last.beta,corr:last.corr,corr60:recent.corr,skill,hit:hit/m,downRate:down/m,shocks:m,move:a.at(-1),
+    valid:skill>.1&&m>=30&&hit/m>=.65};
+}
+if(typeof module!=="undefined")module.exports.comove=comove;
